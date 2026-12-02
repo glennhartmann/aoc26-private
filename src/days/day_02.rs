@@ -1,6 +1,10 @@
-use std::io::Write;
+use std::{
+    cmp::Ordering,
+    collections::HashMap,
+    io::{BufWriter, Write},
+};
 
-use aoclib_rs::{prep_io, printwriteln};
+use aoclib_rs::{histogram, option_min_max::OptionMinMax, prep_io, printwriteln};
 
 #[derive(Clone, Copy)]
 enum Waypoint {
@@ -45,12 +49,53 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 2, example).unwrap();
 
+    part1(&mut writer, &contents[0]);
+    part2(&mut writer, &contents[0]);
+}
+
+fn part1<W: Write>(writer: &mut BufWriter<W>, program: &str) {
     let mut curr = Waypoint::Red;
     let mut dist: i64 = 0;
-    for c in contents[0].chars() {
+    for c in program.chars() {
         let instr = Waypoint::try_from(c).unwrap();
         dist += curr.distance(instr);
         curr = instr;
+    }
+
+    printwriteln!(writer, "{}", dist).unwrap();
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd)]
+struct MaxWaypoint(char, i64);
+
+impl Ord for MaxWaypoint {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.1.cmp(&other.1)
+    }
+}
+
+fn part2<W: Write>(writer: &mut BufWriter<W>, program: &str) {
+    let mut hist: HashMap<char, i64> = histogram(program.chars());
+
+    let mut curr = Waypoint::Red;
+    let mut dist: i64 = 0;
+    while !hist.is_empty() {
+        let mut max: OptionMinMax<MaxWaypoint> = OptionMinMax::NONE;
+        for (c, _) in hist.iter() {
+            let opt = Waypoint::try_from(*c).unwrap();
+            max = max.max(MaxWaypoint(*c, curr.distance(opt)));
+        }
+
+        let max = max.unwrap();
+        curr = Waypoint::try_from(max.0).unwrap();
+        dist += max.1;
+
+        let max_quantity = hist.get(&max.0).unwrap();
+        if *max_quantity == 1 {
+            hist.remove(&max.0);
+        } else {
+            hist.insert(max.0, max_quantity - 1);
+        }
     }
 
     printwriteln!(writer, "{}", dist).unwrap();
