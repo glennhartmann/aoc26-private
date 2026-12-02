@@ -6,7 +6,7 @@ use std::{
 
 use aoclib_rs::{histogram, option_min_max::OptionMinMax, prep_io, printwriteln};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 enum Waypoint {
     Red = 0,
     Orange = 1,
@@ -65,12 +65,18 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, program: &str) {
     printwriteln!(writer, "{}", dist).unwrap();
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct MaxWaypoint(char, i64);
 
 impl Ord for MaxWaypoint {
     fn cmp(&self, other: &Self) -> Ordering {
         self.1.cmp(&other.1)
+    }
+}
+
+impl PartialOrd for MaxWaypoint {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
     }
 }
 
