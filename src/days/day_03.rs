@@ -27,20 +27,14 @@ pub fn run(example: bool) {
         .map(|row| row.chars().map(Cell::from).collect())
         .collect();
 
-    // From the grid, get a flat `Vec` of (x, y) coordinates of the trees. Is this easier or more
-    // clear than nested for loops? PROBABLY NOT!
-    let mut trees: Vec<(usize, usize)> = grid
-        .iter()
-        .enumerate()
-        .map(|(y, row)| {
-            row.iter()
-                .enumerate()
-                .map(move |(x, e)| (x, y, e))
-                .filter(|e| *e.2 == Cell::Tree)
-                .map(|e| (e.0, e.1))
-        })
-        .flatten()
-        .collect();
+    let mut trees = Vec::new();
+    for y in 0..grid.len() {
+        for x in 0..grid[0].len() {
+            if grid[y][x] == Cell::Tree {
+                trees.push((x, y));
+            }
+        }
+    }
     trees.sort_by(|a, b| b.0.cmp(&a.0));
 
     part1(&mut writer, &grid, &trees);
