@@ -71,8 +71,7 @@ fn find_squares(
     for j in (i + 1)..trees.len() {
         let (x, y) = trees[j];
 
-        if rotations_allowed || y == row {
-            // This is the "top-right" corner of a potential square.
+        if (rotations_allowed && y > row) || (!rotations_allowed && y == row) {
             if verify_square(
                 grid,
                 row as i32,
