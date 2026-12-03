@@ -77,7 +77,7 @@ fn find_squares(
                 row as i32,
                 col as i32,
                 (x - col) as i32,
-                (y as i32) - (row as i32),
+                (y - row) as i32,
             ) {
                 squares += 1;
             }
