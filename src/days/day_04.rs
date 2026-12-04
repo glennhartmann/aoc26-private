@@ -50,6 +50,7 @@ impl Barcode {
             match pat[i % len] {
                 Colour::Unknown => pat[i % len] = *c,
                 tc if tc == *c => {}
+                _ if *c == Colour::Unknown => {}
                 _ => return Err(()),
             }
         }
