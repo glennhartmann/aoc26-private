@@ -69,12 +69,20 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 4, example).unwrap();
 
-    let barcodes = contents.into_iter().map(Barcode::from).collect();
-
-    part1(&mut writer, &barcodes);
+    part1(&mut writer, &contents);
+    part2(&mut writer, &contents);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, barcodes: &Vec<Barcode>) {
+fn part1<W: Write>(writer: &mut BufWriter<W>, contents: &Vec<&str>) {
+    let barcodes: Vec<Barcode> = contents.into_iter().map(|s| Barcode::from(*s)).collect();
+
     let total: u64 = barcodes.iter().map(Barcode::min_pat).sum();
     printwriteln!(writer, "{}", total).unwrap();
+}
+
+fn part2<W: Write>(writer: &mut BufWriter<W>, contents: &Vec<&str>) {
+    let barcode = Barcode::from(contents.join("").as_str());
+
+    let len = barcode.min_pat();
+    printwriteln!(writer, "{}", len).unwrap();
 }
