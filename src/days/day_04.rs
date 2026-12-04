@@ -33,7 +33,7 @@ struct Barcode(Vec<Colour>);
 
 impl Barcode {
     fn min_pat(&self) -> u64 {
-        for len in 1..self.len() {
+        for len in 1..=self.len() {
             if let Ok(pat) = self.find_pat_of_len(len) {
                 println!("{}: {:?} -> {:?}", pat.len(), self, pat);
                 return pat.len() as u64;
