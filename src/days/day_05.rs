@@ -61,7 +61,7 @@ impl Op {
     }
 }
 
-#[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
+#[derive(Clone, Debug, derive_more::Deref, derive_more::DerefMut)]
 struct Ops(Vec<Op>);
 
 impl Ops {
@@ -94,18 +94,31 @@ pub fn run(example: bool) {
 }
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, ops: &Ops) {
+    let mut triple_ops = Ops::new();
+    triple_ops.append(&mut ops.clone());
+    triple_ops.append(&mut ops.clone());
+    triple_ops.append(&mut ops.clone());
+
     let mut v = Ops::new();
     let mut m = HashMap::new();
-    n_choose_k(ops, &mut v, 3, &mut m);
+    n_choose_k(&triple_ops, &mut v, 1, &mut m);
+    n_choose_k(&triple_ops, &mut v, 2, &mut m);
+    n_choose_k(&triple_ops, &mut v, 3, &mut m);
+
+    m.remove(&0);
 
     println!("0: (no buttons pushed)");
 
     let mut v: Vec<(i64, Ops)> = m.into_iter().collect();
     v.sort_by_key(|a| a.0.clone());
 
-    v.iter().for_each(|(i, v)| println!("{}: {:?}", i, v));
+    let mut total = 0;
+    v.iter().for_each(|(i, v)| {
+        println!("{}: {:?}", i, v);
+        total += i;
+    });
 
-    printwriteln!(writer, "").unwrap();
+    printwriteln!(writer, "{}", total).unwrap();
 }
 
 fn n_choose_k_rec(
@@ -118,7 +131,7 @@ fn n_choose_k_rec(
 ) {
     if k == max_k {
         let i = v.apply_0();
-        m.insert(i, Ops(v.clone()));
+        m.insert(i, v.clone());
         return;
     }
 
