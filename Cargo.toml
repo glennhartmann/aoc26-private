@@ -8,3 +8,4 @@ aoclib-rs = { git = "https://github.com/glennhartmann/aoclib-rs.git", tag = "v0.
 
 clap = { version = "4.6.9", features = ["derive"] }
 derive_more = { version = "2.1.1", features = ["deref", "deref_mut"] }
+regex = "1.13.2"
