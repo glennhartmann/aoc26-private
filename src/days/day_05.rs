@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     io::{BufWriter, Write},
     sync::LazyLock,
 };
@@ -68,8 +69,18 @@ impl Ops {
         Self(Vec::new())
     }
 
+    // TODO: from
     fn from(s: &str) -> Self {
         Self(s.split_whitespace().map(Op::new).collect())
+    }
+
+    fn apply(&self, mut i: i64) -> i64 {
+        self.iter().for_each(|op| i = op.apply(i));
+        i
+    }
+
+    fn apply_0(&self) -> i64 {
+        self.apply(0)
     }
 }
 
@@ -84,23 +95,40 @@ pub fn run(example: bool) {
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, ops: &Ops) {
     let mut v = Ops::new();
-    n_choose_k(ops, &mut v, 3);
+    let mut m = HashMap::new();
+    n_choose_k(ops, &mut v, 3, &mut m);
+
+    println!("0: (no buttons pushed)");
+
+    let mut v: Vec<(i64, Ops)> = m.into_iter().collect();
+    v.sort_by_key(|a| a.0.clone());
+
+    v.iter().for_each(|(i, v)| println!("{}: {:?}", i, v));
+
     printwriteln!(writer, "").unwrap();
 }
 
-fn n_choose_k_rec(ops: &Ops, v: &mut Ops, start: usize, k: usize, max_k: usize) {
+fn n_choose_k_rec(
+    ops: &Ops,
+    v: &mut Ops,
+    start: usize,
+    k: usize,
+    max_k: usize,
+    m: &mut HashMap<i64, Ops>,
+) {
     if k == max_k {
-        println!("{:?}", v);
+        let i = v.apply_0();
+        m.insert(i, Ops(v.clone()));
         return;
     }
 
     for i in start..ops.len() {
         v.push(ops[i]);
-        n_choose_k_rec(ops, v, i + 1, k + 1, max_k);
+        n_choose_k_rec(ops, v, i + 1, k + 1, max_k, m);
         v.pop();
     }
 }
 
-fn n_choose_k(ops: &Ops, v: &mut Ops, k: usize) {
-    n_choose_k_rec(ops, v, 0, 0, k)
+fn n_choose_k(ops: &Ops, v: &mut Ops, k: usize, m: &mut HashMap<i64, Ops>) {
+    n_choose_k_rec(ops, v, 0, 0, k, m)
 }
