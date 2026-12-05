@@ -64,7 +64,11 @@ impl Op {
 struct Ops(Vec<Op>);
 
 impl Ops {
-    fn new(s: &str) -> Self {
+    fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    fn from(s: &str) -> Self {
         Self(s.split_whitespace().map(Op::new).collect())
     }
 }
@@ -73,11 +77,30 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 5, example).unwrap();
 
-    let ops = Ops::new(contents[0]);
+    let ops = Ops::from(contents[0]);
 
     part1(&mut writer, &ops);
 }
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, ops: &Ops) {
+    let mut v = Ops::new();
+    n_choose_k(ops, &mut v, 3);
     printwriteln!(writer, "").unwrap();
+}
+
+fn n_choose_k_rec(ops: &Ops, v: &mut Ops, start: usize, k: usize, max_k: usize) {
+    if k == max_k {
+        println!("{:?}", v);
+        return;
+    }
+
+    for i in start..ops.len() {
+        v.push(ops[i]);
+        n_choose_k_rec(ops, v, i + 1, k + 1, max_k);
+        v.pop();
+    }
+}
+
+fn n_choose_k(ops: &Ops, v: &mut Ops, k: usize) {
+    n_choose_k_rec(ops, v, 0, 0, k)
 }
