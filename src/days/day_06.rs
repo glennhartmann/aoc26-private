@@ -94,10 +94,21 @@ pub fn run(example: bool) {
 }
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, g: &mut Graph) {
-    let corners = find_corners(g);
-
     let middle = find_middle(g);
     printwriteln!(writer, "{}", middle).unwrap();
+}
+
+fn find_middle(g: &mut Graph) -> i64 {
+    let corners = find_corners(g);
+
+    let keys: Vec<i64> = g.keys().map(|n| *n).collect();
+    for n in keys {
+        if is_middle(g, n, &corners) {
+            return n;
+        }
+    }
+
+    panic!("middle not found");
 }
 
 fn find_corners(g: &Graph) -> Vec<i64> {
@@ -116,20 +127,19 @@ fn find_corners(g: &Graph) -> Vec<i64> {
     corners
 }
 
-fn find_middle(g: &mut Graph) -> i64 {
-    let keys: Vec<i64> = g.keys().map(|n| *n).collect();
-    for n in keys {
-        if is_middle(g, n) {
-            return n;
+fn is_middle(g: &mut Graph, n: i64, corners: &Vec<i64>) -> bool {
+    g.dijkstra(n, 0, ());
+
+    let mut middle = true;
+    let desired_dist = g.dist(corners[0]);
+    for c in corners[1..].iter() {
+        if g.dist(*c) != desired_dist {
+            middle = false;
+            break;
         }
     }
 
-    panic!("middle not found");
-}
-
-fn is_middle(g: &mut Graph, n: i64) -> bool {
-    g.dijkstra(n, 0, ());
-    println!("{}: {:?}", n, g);
     g.reset_dists();
-    false // TODO
+
+    middle
 }
