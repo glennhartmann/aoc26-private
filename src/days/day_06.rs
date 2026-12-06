@@ -119,7 +119,8 @@ impl Graph {
     }
 
     fn get_inner_corner(&self, layout: &Vec<Vec<Option<i64>>>, above_p: Point2d<usize>) -> i64 {
-        let above_v = layout[above_p.x()][above_p.y()].unwrap();
+        let above_v = layout[above_p.y()][above_p.x()].unwrap();
+        println!("above_p: {:?}; above_v: {:?}", above_p, above_v);
         let layout_neighbours_so_far = Self::get_layout_neighbours_so_far(layout, above_p);
         let above_neighbours = self.get(&above_v).unwrap();
         for node in above_neighbours {
@@ -151,6 +152,7 @@ impl Graph {
         initial_p: Point2d<usize>,
         corner: i64,
     ) {
+        println!("inital_p: {:?}; initial_v: {:?}", initial_p, corner);
         let mut dir = Dir4::Right;
         let mut curr_p = initial_p.clone();
         let mut curr_v = corner;
@@ -164,28 +166,34 @@ impl Graph {
 
             let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             curr_p = Point2d::new(next_x, next_y);
+            println!("next_p: {:?}", curr_p);
 
             if curr_p == initial_p {
                 break;
             }
 
-            let (next_v, next_dir) = self.next_inner_border_neighbour(curr_v, prev_v, dir);
+            let above_curr = layout[curr_p.y() - 1][curr_p.x()].unwrap();
+
+            let (next_v, next_dir) =
+                self.next_inner_border_neighbour(curr_v, above_curr, prev_v, dir);
+            println!("next_v: {:?}; next_dir: {:?}", next_v, next_dir);
             (prev_v, curr_v, dir) = (Some(curr_v), next_v, next_dir);
         }
     }
 
-    fn next_inner_border_neighbour(&self, curr: i64, prev: Option<i64>, dir: Dir4) -> (i64, Dir4) {
+    fn next_inner_border_neighbour(
+        &self,
+        curr: i64,
+        above_next: i64,
+        prev: Option<i64>,
+        dir: Dir4,
+    ) -> (i64, Dir4) {
         let curr_neighbours = self.get(&curr).unwrap();
+        let above_next_neighbours = self.get(&above_next).unwrap();
         for neighbour in curr_neighbours.iter() {
-            let neighbour_neighbours = self.get(&neighbour).unwrap();
-            if neighbour_neighbours.len() < 4 {
-                let Some(prev) = prev else {
-                    return (*neighbour, Self::next_dir(dir, neighbour_neighbours.len()));
-                };
-
-                if *neighbour != prev {
-                    return (*neighbour, Self::next_dir(dir, neighbour_neighbours.len()));
-                }
+            // not good enough - `above` is a neighbour and a neighbour of `above_next`
+            if above_next_neighbours.contains(neighbour) {
+                return (*neighbour, Dir4::Right /* TODO */);
             }
         }
 
