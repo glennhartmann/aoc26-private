@@ -43,6 +43,8 @@ pub trait Dijkstrable {
     /// Performs Dijkstra's algorithm. The result is the ending `dist()` value for the starting
     /// point.
     fn dijkstra(&mut self, start: Self::Point, start_dist: Self::Dist, bounds: Self::Bounds) {
+        self.set_dist(start, Some(start_dist));
+
         let mut q = BinaryHeap::new();
         q.push(Reverse(Self::PQE::init(start, start_dist)));
 

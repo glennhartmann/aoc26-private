@@ -41,6 +41,10 @@ impl Graph {
             })
             .or_insert((HashSet::from([b]), None));
     }
+
+    fn reset_dists(&mut self) {
+        self.iter_mut().for_each(|(_, (_, d))| *d = None);
+    }
 }
 
 impl From<&Vec<&str>> for Graph {
@@ -84,16 +88,16 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 6, example).unwrap();
 
-    let g = Graph::from(&contents);
+    let mut g = Graph::from(&contents);
 
-    part1(&mut writer, &g);
+    part1(&mut writer, &mut g);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, g: &Graph) {
+fn part1<W: Write>(writer: &mut BufWriter<W>, g: &mut Graph) {
     let corners = find_corners(g);
-    println!("{:?}", corners);
 
-    printwriteln!(writer, "TODO").unwrap();
+    let middle = find_middle(g);
+    printwriteln!(writer, "{}", middle).unwrap();
 }
 
 fn find_corners(g: &Graph) -> Vec<i64> {
@@ -110,4 +114,22 @@ fn find_corners(g: &Graph) -> Vec<i64> {
     }
 
     corners
+}
+
+fn find_middle(g: &mut Graph) -> i64 {
+    let keys: Vec<i64> = g.keys().map(|n| *n).collect();
+    for n in keys {
+        if is_middle(g, n) {
+            return n;
+        }
+    }
+
+    panic!("middle not found");
+}
+
+fn is_middle(g: &mut Graph, n: i64) -> bool {
+    g.dijkstra(n, 0, ());
+    println!("{}: {:?}", n, g);
+    g.reset_dists();
+    false // TODO
 }
