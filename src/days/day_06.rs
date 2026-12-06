@@ -3,16 +3,11 @@ use std::{
     io::{BufWriter, Write},
 };
 
-use aoclib_rs::{
-    dijkstra::{Dijkstrable, PqElement},
-    prep_io, printwriteln,
-};
+use aoclib_rs::{prep_io, printwriteln};
 
-// Adjacency list - map from node to a set of its neighbours. The value also includes an
-// `Option<i64>` which represents the distance from a starting point, for use in Dijkstra's
-// algorithm.
+// Adjacency list - map from node to a set of its neighbours.
 #[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
-struct Graph(HashMap<i64, (HashSet<i64>, Option<i64>)>);
+struct Graph(HashMap<i64, HashSet<i64>>);
 
 impl Graph {
     fn parse_line(line: &str) -> (i64, Vec<i64>) {
@@ -37,14 +32,10 @@ impl Graph {
 
     fn add_neighbour_one_way(&mut self, a: i64, b: i64) {
         self.entry(a)
-            .and_modify(|(e, _)| {
+            .and_modify(|e| {
                 e.insert(b);
             })
-            .or_insert((HashSet::from([b]), None));
-    }
-
-    fn reset_dists(&mut self) {
-        self.iter_mut().for_each(|(_, (_, d))| *d = None);
+            .or_insert(HashSet::from([b]));
     }
 }
 
@@ -56,66 +47,27 @@ impl From<&Vec<&str>> for Graph {
     }
 }
 
-impl Dijkstrable for Graph {
-    type Point = i64;
-    type Bounds = ();
-    type Dist = i64;
-    type PQE = PqElement<Self::Point, Self::Dist>;
-
-    fn neighbours(
-        &self,
-        p: Self::Point,
-        _: Self::Bounds,
-    ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
-        self.get(&p).unwrap().0.iter().map(|n| (*n, 1))
-    }
-
-    fn is_impossible(&self, _: Self::Point) -> bool {
-        false
-    }
-
-    fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
-        self.get(&p).unwrap().1
-    }
-
-    fn set_dist(&mut self, p: Self::Point, d: Option<Self::Dist>) {
-        let (neighbours, _) = self.get(&p).unwrap();
-        let neighbours = neighbours.clone();
-        self.insert(p, (neighbours, d));
-    }
-}
-
 pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 6, example).unwrap();
 
-    let mut g = Graph::from(&contents);
+    let g = Graph::from(&contents);
+    let v = g.lay_out();
 
-    part1(&mut writer, &mut g);
+    part1(&mut writer, &g);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, g: &mut Graph) {
-    let middle = find_middle(g);
+fn part1<W: Write>(writer: &mut BufWriter<W>, g: &Graph) {
+    let middle = 0; // TODO
     printwriteln!(writer, "{}", middle).unwrap();
 }
 
-fn find_middle(g: &mut Graph) -> i64 {
-    let corners = find_corners(g);
-
-    let keys: Vec<i64> = g.keys().copied().collect();
-    for n in keys {
-        if is_middle(g, n, &corners) {
-            return n;
-        }
-    }
-
-    panic!("middle not found");
-}
+fn part2<W: Write>(writer: &mut BufWriter<W>, g: &Graph) {}
 
 fn find_corners(g: &Graph) -> Vec<i64> {
     let mut corners = Vec::new();
 
-    g.iter().for_each(|(node, (neighbours, _))| {
+    g.iter().for_each(|(node, neighbours)| {
         if neighbours.len() == 2 {
             corners.push(*node);
         }
@@ -126,21 +78,4 @@ fn find_corners(g: &Graph) -> Vec<i64> {
     }
 
     corners
-}
-
-fn is_middle(g: &mut Graph, n: i64, corners: &[i64]) -> bool {
-    g.dijkstra(n, 0, ());
-
-    let mut middle = true;
-    let desired_dist = g.dist(corners[0]);
-    for c in corners[1..].iter() {
-        if g.dist(*c) != desired_dist {
-            middle = false;
-            break;
-        }
-    }
-
-    g.reset_dists();
-
-    middle
 }
