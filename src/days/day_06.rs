@@ -111,7 +111,7 @@ impl Graph {
     }
 
     fn lay_out_inner(&self, layout: &mut Vec<Vec<Option<i64>>>) {
-        for i in 1..=(layout.len() / 2) {
+        for i in 1..(layout.len() / 2) {
             let above_p = Point2d::new(i, i - 1);
             let corner = self.get_inner_corner(layout, above_p);
             self.lay_out_inner_ring(layout, Point2d::new(i, i), corner);
@@ -164,6 +164,11 @@ impl Graph {
                 break;
             }
 
+            let (above_prev_x, above_prev_y) = dir
+                .rotate_left_90()
+                .apply_delta_to_usizes((curr_p.x(), curr_p.y()));
+            let above_prev = layout[above_prev_y][above_prev_x].unwrap();
+
             let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             curr_p = Point2d::new(next_x, next_y);
             println!("next_p: {:?}", curr_p);
@@ -172,10 +177,23 @@ impl Graph {
                 break;
             }
 
-            let above_curr = layout[curr_p.y() - 1][curr_p.x()].unwrap();
+            let (above_curr_x, above_curr_y) = dir
+                .rotate_left_90()
+                .apply_delta_to_usizes((curr_p.x(), curr_p.y()));
+            let above_curr = layout[above_curr_y][above_curr_x].unwrap();
 
-            let (next_v, next_dir) =
-                self.next_inner_border_neighbour(curr_v, above_curr, prev_v, dir);
+            let (next_of_curr_x, next_of_curr_y) =
+                dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
+            let next_of_curr = layout[next_of_curr_y][next_of_curr_x];
+
+            let (next_v, next_dir) = self.next_inner_border_neighbour(
+                curr_v,
+                above_prev,
+                above_curr,
+                next_of_curr,
+                prev_v,
+                dir,
+            );
             println!("next_v: {:?}; next_dir: {:?}", next_v, next_dir);
             (prev_v, curr_v, dir) = (Some(curr_v), next_v, next_dir);
         }
@@ -184,7 +202,9 @@ impl Graph {
     fn next_inner_border_neighbour(
         &self,
         curr: i64,
+        above: i64,
         above_next: i64,
+        next_of_curr: Option<i64>,
         prev: Option<i64>,
         dir: Dir4,
     ) -> (i64, Dir4) {
@@ -192,12 +212,20 @@ impl Graph {
         let above_next_neighbours = self.get(&above_next).unwrap();
         for neighbour in curr_neighbours.iter() {
             // not good enough - `above` is a neighbour and a neighbour of `above_next`
-            if above_next_neighbours.contains(neighbour) {
-                return (*neighbour, Dir4::Right /* TODO */);
+            if *neighbour != above && above_next_neighbours.contains(neighbour) {
+                return (*neighbour, Self::next_dir_inner(dir, next_of_curr));
             }
         }
 
         panic!("next inner border neighbour not found");
+    }
+
+    fn next_dir_inner(dir: Dir4, next_of_curr: Option<i64>) -> Dir4 {
+        if next_of_curr.is_some() {
+            dir.rotate_right_90()
+        } else {
+            dir
+        }
     }
 }
 
