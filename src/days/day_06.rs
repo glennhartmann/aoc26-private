@@ -72,8 +72,9 @@ impl Graph {
     }
 
     fn lay_out_border(&self, layout: &mut Vec<Vec<Option<i64>>>, corner: i64) {
+        let initial_p = Point2d::new(0, 0);
         let mut dir = Dir4::Right;
-        let mut curr_p = Point2d::new(0, 0);
+        let mut curr_p = initial_p.clone();
         let mut curr_v = corner;
         let mut prev_v = None;
         loop {
@@ -82,7 +83,7 @@ impl Graph {
             let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             curr_p = Point2d::new(next_x, next_y);
 
-            if curr_p == Point2d::new(0, 0) {
+            if curr_p == initial_p {
                 break;
             }
 
@@ -111,8 +112,37 @@ impl Graph {
 
     fn lay_out_inner(&self, layout: &mut Vec<Vec<Option<i64>>>) {
         for i in 1..=(layout.len() / 2) {
-            self.lay_out_inner_ring(layout);
+            let above_p = Point2d::new(i, i - 1);
+            let corner = self.get_inner_corner(layout, above_p);
+            self.lay_out_inner_ring(layout, Point2d::new(i, i), corner);
         }
+    }
+
+    fn get_inner_corner(&self, layout: &Vec<Vec<Option<i64>>>, above_p: Point2d<usize>) -> i64 {
+        let above_v = layout[above_p.x()][above_p.y()].unwrap();
+        let layout_neighbours_so_far = Self::get_layout_neighbours_so_far(layout, above_p);
+        let above_neighbours = self.get(&above_v).unwrap();
+        for node in above_neighbours {
+            if !layout_neighbours_so_far.contains(node) {
+                return *node;
+            }
+        }
+        panic!("couldn't find inner corner");
+    }
+
+    fn get_layout_neighbours_so_far(
+        layout: &Vec<Vec<Option<i64>>>,
+        above_p: Point2d<usize>,
+    ) -> HashSet<i64> {
+        let mut neighbours_so_far = HashSet::new();
+        Dir4::iter_valid_usizes_deltas((above_p.x(), above_p.y()), (layout[0].len(), layout.len()))
+            .for_each(|(x, y)| {
+                let v = layout[y][x];
+                if let Some(v) = v {
+                    neighbours_so_far.insert(v);
+                }
+            });
+        neighbours_so_far
     }
 
     fn lay_out_inner_ring(
@@ -122,22 +152,44 @@ impl Graph {
         corner: i64,
     ) {
         let mut dir = Dir4::Right;
-        let mut curr_p = initial_p;
+        let mut curr_p = initial_p.clone();
         let mut curr_v = corner;
         let mut prev_v = None;
         loop {
             layout[curr_p.y()][curr_p.x()] = Some(curr_v);
 
-            let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
-            curr_p = Point2d::new(next_x, next_y);
-
-            if curr_p == Point2d::new(0, 0) {
+            if curr_p.x() == layout[0].len() / 2 && curr_p.y() == layout.len() / 2 {
                 break;
             }
 
-            let (next_v, next_dir) = self.next_border_neighbour(curr_v, prev_v, dir);
+            let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
+            curr_p = Point2d::new(next_x, next_y);
+
+            if curr_p == initial_p {
+                break;
+            }
+
+            let (next_v, next_dir) = self.next_inner_border_neighbour(curr_v, prev_v, dir);
             (prev_v, curr_v, dir) = (Some(curr_v), next_v, next_dir);
         }
+    }
+
+    fn next_inner_border_neighbour(&self, curr: i64, prev: Option<i64>, dir: Dir4) -> (i64, Dir4) {
+        let curr_neighbours = self.get(&curr).unwrap();
+        for neighbour in curr_neighbours.iter() {
+            let neighbour_neighbours = self.get(&neighbour).unwrap();
+            if neighbour_neighbours.len() < 4 {
+                let Some(prev) = prev else {
+                    return (*neighbour, Self::next_dir(dir, neighbour_neighbours.len()));
+                };
+
+                if *neighbour != prev {
+                    return (*neighbour, Self::next_dir(dir, neighbour_neighbours.len()));
+                }
+            }
+        }
+
+        panic!("next inner border neighbour not found");
     }
 }
 
