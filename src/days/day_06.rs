@@ -296,9 +296,14 @@ fn part2<W: Write>(writer: &mut BufWriter<W>, v: &Vec<Vec<Option<i64>>>) {
 }
 
 fn validate(v: &Vec<Vec<Option<i64>>>) -> bool {
-    let expected = [((47, 30), 1), ((29, 59), 2), ((56, 35), 3)];
+    //let expected = [((47, 30), 1), ((29, 59), 2), ((56, 35), 3)];
+    let expected = [((27, 4), 1), ((9, 33), 2), ((36, 9), 3)];
     for ((x, y), i) in expected.iter() {
-        if !(*x < v[0].len() && *y < v.len() && v[*y][*x] == Some(*i)) {
+        if *x >= v[0].len() || *y >= v.len() {
+            return false;
+        }
+        if v[*y][*x] != Some(*i) {
+            println!("v[y][x] = {}", v[*y][*x].unwrap());
             return false;
         }
     }
