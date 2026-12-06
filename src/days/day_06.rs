@@ -3,7 +3,11 @@ use std::{
     io::{BufWriter, Write},
 };
 
-use aoclib_rs::{prep_io, printwriteln};
+use aoclib_rs::{
+    dir::{Dir4, Direction},
+    point::Point2d,
+    prep_io, printwriteln,
+};
 
 // Adjacency list - map from node to a set of its neighbours.
 #[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
@@ -22,6 +26,14 @@ impl Graph {
         (src, dst)
     }
 
+    fn next_dir(dir: Dir4, neighbours: usize) -> Dir4 {
+        if neighbours != 2 {
+            return dir;
+        }
+
+        dir.rotate_right_90()
+    }
+
     fn add_line(&mut self, line: &str) {
         let (node, neighbours) = Self::parse_line(line);
         neighbours.iter().for_each(|n| {
@@ -36,6 +48,96 @@ impl Graph {
                 e.insert(b);
             })
             .or_insert(HashSet::from([b]));
+    }
+
+    fn lay_out(&self) -> Vec<Vec<Option<i64>>> {
+        let dimens = self.len().isqrt();
+        let mut layout = vec![vec![None; dimens]; dimens];
+
+        let corner = self.find_corner();
+        self.lay_out_border(&mut layout, corner);
+
+        self.lay_out_inner(&mut layout);
+
+        layout
+    }
+
+    fn find_corner(&self) -> i64 {
+        for (node, neighbours) in self.iter() {
+            if neighbours.len() == 2 {
+                return *node;
+            }
+        }
+        panic!("couldn't find a corner");
+    }
+
+    fn lay_out_border(&self, layout: &mut Vec<Vec<Option<i64>>>, corner: i64) {
+        let mut dir = Dir4::Right;
+        let mut curr_p = Point2d::new(0, 0);
+        let mut curr_v = corner;
+        let mut prev_v = None;
+        loop {
+            layout[curr_p.y()][curr_p.x()] = Some(curr_v);
+
+            let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
+            curr_p = Point2d::new(next_x, next_y);
+
+            if curr_p == Point2d::new(0, 0) {
+                break;
+            }
+
+            let (next_v, next_dir) = self.next_border_neighbour(curr_v, prev_v, dir);
+            (prev_v, curr_v, dir) = (Some(curr_v), next_v, next_dir);
+        }
+    }
+
+    fn next_border_neighbour(&self, curr: i64, prev: Option<i64>, dir: Dir4) -> (i64, Dir4) {
+        let curr_neighbours = self.get(&curr).unwrap();
+        for neighbour in curr_neighbours.iter() {
+            let neighbour_neighbours = self.get(&neighbour).unwrap();
+            if neighbour_neighbours.len() < 4 {
+                let Some(prev) = prev else {
+                    return (*neighbour, Self::next_dir(dir, neighbour_neighbours.len()));
+                };
+
+                if *neighbour != prev {
+                    return (*neighbour, Self::next_dir(dir, neighbour_neighbours.len()));
+                }
+            }
+        }
+
+        panic!("next border neighbour not found");
+    }
+
+    fn lay_out_inner(&self, layout: &mut Vec<Vec<Option<i64>>>) {
+        for i in 1..=(layout.len() / 2) {
+            self.lay_out_inner_ring(layout);
+        }
+    }
+
+    fn lay_out_inner_ring(
+        &self,
+        layout: &mut Vec<Vec<Option<i64>>>,
+        initial_p: Point2d<usize>,
+        corner: i64,
+    ) {
+        let mut dir = Dir4::Right;
+        let mut curr_p = initial_p;
+        let mut curr_v = corner;
+        let mut prev_v = None;
+        loop {
+            layout[curr_p.y()][curr_p.x()] = Some(curr_v);
+
+            let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
+            curr_p = Point2d::new(next_x, next_y);
+
+            if curr_p == Point2d::new(0, 0) {
+                break;
+            }
+
+            let (next_v, next_dir) = self.next_border_neighbour(curr_v, prev_v, dir);
+            (prev_v, curr_v, dir) = (Some(curr_v), next_v, next_dir);
+        }
     }
 }
 
@@ -54,28 +156,16 @@ pub fn run(example: bool) {
     let g = Graph::from(&contents);
     let v = g.lay_out();
 
-    part1(&mut writer, &g);
+    part1(&mut writer, &v);
+    part2(&mut writer, &v);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, g: &Graph) {
-    let middle = 0; // TODO
-    printwriteln!(writer, "{}", middle).unwrap();
+fn part1<W: Write>(writer: &mut BufWriter<W>, v: &[Vec<Option<i64>>]) {
+    let middle = v[v.len() / 2][v[0].len() / 2];
+    printwriteln!(writer, "{}", middle.unwrap()).unwrap();
 }
 
-fn part2<W: Write>(writer: &mut BufWriter<W>, g: &Graph) {}
-
-fn find_corners(g: &Graph) -> Vec<i64> {
-    let mut corners = Vec::new();
-
-    g.iter().for_each(|(node, neighbours)| {
-        if neighbours.len() == 2 {
-            corners.push(*node);
-        }
-    });
-
-    if corners.len() != 4 {
-        panic!("found {} corners (need 4)", corners.len());
-    }
-
-    corners
+fn part2<W: Write>(writer: &mut BufWriter<W>, v: &[Vec<Option<i64>>]) {
+    // TODO
+    printwriteln!(writer, "").unwrap();
 }
