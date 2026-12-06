@@ -1,3 +1,5 @@
+use crate::dijkstra::{Dijkstrable, PqElement};
+
 use std::{
     collections::{HashMap, HashSet},
     io::{BufWriter, Write},
@@ -5,9 +7,11 @@ use std::{
 
 use aoclib_rs::{prep_io, printwriteln};
 
-// Adjacency list - map from node to a set of its neighbours.
+// Adjacency list - map from node to a set of its neighbours. The value also includes an
+// `Option<i64>` which represents the distance from a starting point, for use in Dijkstra's
+// algorithm.
 #[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
-struct Graph(HashMap<i64, HashSet<i64>>);
+struct Graph(HashMap<i64, (HashSet<i64>, Option<i64>)>);
 
 impl Graph {
     fn parse_line(line: &str) -> (i64, Vec<i64>) {
@@ -32,10 +36,10 @@ impl Graph {
 
     fn add_neighbour_one_way(&mut self, a: i64, b: i64) {
         self.entry(a)
-            .and_modify(|e| {
+            .and_modify(|(e, _)| {
                 e.insert(b);
             })
-            .or_insert(HashSet::from([b]));
+            .or_insert((HashSet::from([b]), None));
     }
 }
 
@@ -47,16 +51,63 @@ impl From<&Vec<&str>> for Graph {
     }
 }
 
+impl Dijkstrable for Graph {
+    type Point = i64;
+    type Bounds = ();
+    type Dist = i64;
+    type PQE = PqElement<Self::Point, Self::Dist>;
+
+    fn neighbours(
+        &self,
+        p: Self::Point,
+        _: Self::Bounds,
+    ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
+        self.get(&p).unwrap().0.iter().map(|n| (*n, 1))
+    }
+
+    fn is_impossible(&self, _: Self::Point) -> bool {
+        false
+    }
+
+    fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
+        self.get(&p).unwrap().1
+    }
+
+    fn set_dist(&mut self, p: Self::Point, d: Option<Self::Dist>) {
+        let (neighbours, _) = self.get(&p).unwrap();
+        let neighbours = neighbours.clone();
+        self.insert(p, (neighbours, d));
+    }
+}
+
 pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 6, example).unwrap();
 
     let g = Graph::from(&contents);
-    println!("{:?}", g);
 
     part1(&mut writer, &g);
 }
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, g: &Graph) {
+    let corners = find_corners(g);
+    println!("{:?}", corners);
+
     printwriteln!(writer, "TODO").unwrap();
+}
+
+fn find_corners(g: &Graph) -> Vec<i64> {
+    let mut corners = Vec::new();
+
+    g.iter().for_each(|(node, (neighbours, _))| {
+        if neighbours.len() == 2 {
+            corners.push(*node);
+        }
+    });
+
+    if corners.len() != 4 {
+        panic!("found {} corners (need 4)", corners.len());
+    }
+
+    corners
 }
