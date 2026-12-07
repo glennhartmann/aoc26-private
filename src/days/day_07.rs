@@ -71,6 +71,7 @@ pub fn run(example: bool) {
     let mut locs = Locations::from(&contents);
 
     part1(&mut writer, &mut locs);
+    part2(&mut writer, &mut locs);
 }
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, locs: &mut Locations) {
@@ -116,4 +117,12 @@ fn resolve_between_loc_rec(locs: &mut Locations, node: &str, a: &str, b: &str) {
         }
         _ => panic!("other not resolved"),
     }
+}
+
+fn part2<W: Write>(writer: &mut BufWriter<W>, locs: &mut Locations) {
+    const X: &str = "X";
+
+    compute_abs_loc_rec(locs, X);
+    let abs_loc = locs.get(X).unwrap().get_abs();
+    printwriteln!(writer, "{},{}", abs_loc.x(), abs_loc.y()).unwrap();
 }
