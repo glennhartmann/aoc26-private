@@ -15,6 +15,15 @@ enum Location {
     Between(String, String),
 }
 
+impl Location {
+    fn get_abs(&self) -> Point2d<i64> {
+        match self {
+            Self::Absolute(p) => p.clone(),
+            _ => panic!("absolute location not computed"),
+        }
+    }
+}
+
 #[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
 struct Locations(HashMap<String, Location>);
 
@@ -59,12 +68,29 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 7, example).unwrap();
 
-    let locs = Locations::from(&contents);
-    println!("{:?}", locs);
+    let mut locs = Locations::from(&contents);
 
-    part1(&mut writer);
+    part1(&mut writer, &mut locs);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>) {
-    printwriteln!(writer, "").unwrap();
+fn part1<W: Write>(writer: &mut BufWriter<W>, locs: &mut Locations) {
+    const SHOVEL: &str = "SHOVEL";
+
+    compute_abs_loc_rec(locs, SHOVEL);
+    let abs_loc = locs.get(SHOVEL).unwrap().get_abs();
+    printwriteln!(writer, "{},{}", abs_loc.x(), abs_loc.y()).unwrap();
 }
+
+fn compute_abs_loc_rec(locs: &mut Locations, node: &str) {
+    let loc = locs.get(node).unwrap();
+
+    match loc {
+        Location::Absolute(_) => {}
+        Location::Relative(other, dist) => resolve_relative_loc_rec(&other, &dist),
+        Location::Between(a, b) => resolve_between_loc_rec(&a, &b),
+    }
+}
+
+fn resolve_relative_loc_rec(other: &str, dist: &Point2d<i64>) {}
+
+fn resolve_between_loc_rec(a: &str, b: &str) {}
