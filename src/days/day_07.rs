@@ -82,15 +82,38 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, locs: &mut Locations) {
 }
 
 fn compute_abs_loc_rec(locs: &mut Locations, node: &str) {
-    let loc = locs.get(node).unwrap();
+    let loc = locs.get(node).unwrap().clone();
 
     match loc {
         Location::Absolute(_) => {}
-        Location::Relative(other, dist) => resolve_relative_loc_rec(&other, &dist),
-        Location::Between(a, b) => resolve_between_loc_rec(&a, &b),
+        Location::Relative(other, dist) => resolve_relative_loc_rec(locs, node, &other, &dist),
+        Location::Between(a, b) => resolve_between_loc_rec(locs, node, &a, &b),
     }
 }
 
-fn resolve_relative_loc_rec(other: &str, dist: &Point2d<i64>) {}
+fn resolve_relative_loc_rec(locs: &mut Locations, node: &str, other: &str, dist: &Point2d<i64>) {
+    compute_abs_loc_rec(locs, other);
 
-fn resolve_between_loc_rec(a: &str, b: &str) {}
+    let other = locs.get(other).unwrap();
+    match other {
+        Location::Absolute(p) => {
+            let self_p = Point2d::new(p.x() + dist.x(), p.y() + dist.y());
+            locs.insert(node.to_string(), Location::Absolute(self_p));
+        }
+        _ => panic!("other not resolved"),
+    }
+}
+
+fn resolve_between_loc_rec(locs: &mut Locations, node: &str, a: &str, b: &str) {
+    compute_abs_loc_rec(locs, a);
+    compute_abs_loc_rec(locs, b);
+
+    let (a, b) = (locs.get(a).unwrap(), locs.get(b).unwrap());
+    match (a, b) {
+        (Location::Absolute(p1), Location::Absolute(p2)) => {
+            let self_p = Point2d::new((p1.x() + p2.x()) / 2, (p1.y() + p2.y()) / 2);
+            locs.insert(node.to_string(), Location::Absolute(self_p));
+        }
+        _ => panic!("other not resolved"),
+    }
+}
