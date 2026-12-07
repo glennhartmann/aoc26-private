@@ -14,6 +14,7 @@ use aoclib_rs::{
 struct Graph(HashMap<i64, HashSet<i64>>);
 
 impl Graph {
+    /// Parses one line of input into an id and a vector of its neighbours.
     fn parse_line(line: &str) -> (i64, Vec<i64>) {
         let s: Vec<&str> = line.split("-").collect();
         if s.len() != 2 {
@@ -26,6 +27,7 @@ impl Graph {
         (src, dst)
     }
 
+    /// Determines which direction to look next for the outer border layout code.
     fn next_dir_border(dir: Dir4, neighbours: usize) -> Dir4 {
         if neighbours != 2 {
             return dir;
@@ -34,24 +36,20 @@ impl Graph {
         dir.rotate_right_90()
     }
 
+    /// Returns a `HashSet` of the neighbours of `outside_p` that are known so far.
     fn get_layout_neighbours_so_far(
         layout: &[Vec<Option<i64>>],
         outside_p: Point2d<usize>,
     ) -> HashSet<i64> {
-        let mut neighbours_so_far = HashSet::new();
         Dir4::iter_valid_usizes_deltas(
             (outside_p.x(), outside_p.y()),
             (layout[0].len(), layout.len()),
         )
-        .for_each(|(x, y)| {
-            let v = layout[y][x];
-            if let Some(v) = v {
-                neighbours_so_far.insert(v);
-            }
-        });
-        neighbours_so_far
+        .filter_map(|(x, y)| layout[y][x])
+        .collect()
     }
 
+    /// Determines which direction to look next for the inner ring layout code.
     fn next_dir_inner(dir: Dir4, next_of_curr: Option<i64>) -> Dir4 {
         if next_of_curr.is_some() {
             dir.rotate_right_90()
@@ -60,6 +58,7 @@ impl Graph {
         }
     }
 
+    /// Adds a line of input into the graph.
     fn add_line(&mut self, line: &str) {
         let (node, neighbours) = Self::parse_line(line);
         neighbours.iter().for_each(|n| {
@@ -68,6 +67,8 @@ impl Graph {
         });
     }
 
+    /// Adds a single-directional neighbour. Should be called twice because this is not intended to
+    /// be a directed graph.
     fn add_neighbour_one_way(&mut self, a: i64, b: i64) {
         self.entry(a)
             .and_modify(|e| {
@@ -76,18 +77,25 @@ impl Graph {
             .or_insert(HashSet::from([b]));
     }
 
+    /// Lays out the graph into a grid. The result is a grid of `Option<i64>` rather than `i64`
+    /// only because it's easier during computation. When this returns, all the `Option`s should be
+    /// `Some`s.
     fn lay_out(&self) -> Vec<Vec<Option<i64>>> {
         let dimens = self.len().isqrt();
         let mut layout = vec![vec![None; dimens]; dimens];
 
+        // To start, we find an outer corner, then use it to lay out the outer border of the grid.
         let corner = self.find_corner();
         self.lay_out_border(&mut layout, corner);
 
+        // Then once we have a complete border, we can work inwards.
         self.lay_out_inner(&mut layout);
 
         layout
     }
 
+    /// Finds an outer corner of the grid. Outer corners are distinguishable because they have only
+    /// 2 neighbours. Other parts of the outer border have 3, and inner nodes have 4.
     fn find_corner(&self) -> i64 {
         for (node, neighbours) in self.iter() {
             if neighbours.len() == 2 {
@@ -97,6 +105,7 @@ impl Graph {
         panic!("couldn't find a corner");
     }
 
+    /// Lays out the rest of the outer border, given an initial corner.
     fn lay_out_border(&self, layout: &mut [Vec<Option<i64>>], corner: i64) {
         let initial_p = Point2d::new(0, 0);
         let mut dir = Dir4::Right;
@@ -106,23 +115,32 @@ impl Graph {
         loop {
             layout[curr_p.y()][curr_p.x()] = Some(curr_v);
 
+            // Get the coordinates of the next point in the grid.
             let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             curr_p = Point2d::new(next_x, next_y);
 
+            // We've finished going the entire way around the border.
             if curr_p == initial_p {
                 break;
             }
 
+            // Find the next neighbour in the border, and decide what direction we should go next.
             let (next_v, next_dir) = self.next_border_neighbour(curr_v, prev_v, dir);
             (prev_v, curr_v, dir) = (Some(curr_v), next_v, next_dir);
         }
     }
 
+    /// Finds the next neighbour in the border, and determine which direction we need to go next.
     fn next_border_neighbour(&self, curr: i64, prev: Option<i64>, dir: Dir4) -> (i64, Dir4) {
+        // We start by getting all the neighbours of the current id, and iterating through them.
         let curr_neighbours = self.get(&curr).unwrap();
         for neighbour in curr_neighbours.iter() {
+            // For each neighbour, we check how many neighbours _it_ has. If it has 4 neighbours,
+            // then it's an inner (non-border) node and not something we want right now.
             let neighbour_neighbours = self.get(neighbour).unwrap();
             if neighbour_neighbours.len() < 4 {
+                // We also need to check in here that we aren't backtracking. If we don't have any
+                // previous node, then we can go in either direction.
                 let Some(prev) = prev else {
                     return (
                         *neighbour,
@@ -142,16 +160,26 @@ impl Graph {
         panic!("next border neighbour not found");
     }
 
+    /// Lays out the entire inner part of the grid (ie, everything that's not on the outer border).
     fn lay_out_inner(&self, layout: &mut [Vec<Option<i64>>]) {
+        // We go from the outside in, one ring at a time. Once we hit the centre node, we know
+        // we're done.
         for i in 1..=(layout.len() / 2) {
+            // We start by getting a point in the "outside" direction of the current inner "corner"
+            // that we're interested in, and using that to get the id of said corner node.
             let outside_p = Point2d::new(i, i - 1);
             let corner = self.get_inner_corner(layout, outside_p);
+
+            // Then we use the new corner as a starting point to compute the rest of the ring. If
+            // `lay_out_inner_ring()` returns `true`, then we're finished.
             if self.lay_out_inner_ring(layout, Point2d::new(i, i), corner) {
                 break;
             }
         }
     }
 
+    /// Gets the current "corner" id, given the coordinates of a point in the "outside" direction
+    /// of said corner.
     fn get_inner_corner(&self, layout: &[Vec<Option<i64>>], outside_p: Point2d<usize>) -> i64 {
         let outside_v = layout[outside_p.y()][outside_p.x()].unwrap();
         let layout_neighbours_so_far = Self::get_layout_neighbours_so_far(layout, outside_p);
