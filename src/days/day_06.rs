@@ -168,11 +168,11 @@ impl Graph {
             // We start by getting a point in the "outside" direction of the current inner "corner"
             // that we're interested in, and using that to get the id of said corner node.
             let outside_p = Point2d::new(i, i - 1);
-            let corner = self.get_inner_corner(layout, outside_p);
+            let corner_id = self.get_inner_corner(layout, outside_p);
 
             // Then we use the new corner as a starting point to compute the rest of the ring. If
             // `lay_out_inner_ring()` returns `true`, then we're finished.
-            if self.lay_out_inner_ring(layout, Point2d::new(i, i), corner) {
+            if self.lay_out_inner_ring(layout, Point2d::new(i, i), corner_id) {
                 break;
             }
         }
@@ -184,6 +184,9 @@ impl Graph {
         let outside_v = layout[outside_p.y()][outside_p.x()].unwrap();
         let layout_neighbours_so_far = Self::get_layout_neighbours_so_far(layout, outside_p);
         let outside_neighbours = self.get(&outside_v).unwrap();
+
+        // The outside neighbour will contain any nodes "beside" it and any nodes "outside" it, so
+        // anything not already contained is the inner node we're looking for.
         for node in outside_neighbours {
             if !layout_neighbours_so_far.contains(node) {
                 return *node;
@@ -192,43 +195,59 @@ impl Graph {
         panic!("couldn't find inner corner");
     }
 
+    /// This is the main layout function for inner nodes. It takes an initial point (the
+    /// coordinates of the corner) as well as the id of the corner.
     fn lay_out_inner_ring(
         &self,
         layout: &mut [Vec<Option<i64>>],
         initial_p: Point2d<usize>,
-        corner: i64,
+        corner_id: i64,
     ) -> bool {
         let mut dir = Dir4::Right;
         let mut curr_p = initial_p.clone();
-        let mut curr_v = corner;
+        let mut curr_v = corner_id;
         loop {
             layout[curr_p.y()][curr_p.x()] = Some(curr_v);
 
+            // If we've reached the middle, our algorithm will start to fall apart. Luckily, we're
+            // done, so just return.
             if curr_p.x() == layout[0].len() / 2 && curr_p.y() == layout.len() / 2 {
                 return true;
             }
 
+            // Find a node on the "outside" of the node we're now calling "prev".
             let (outside_prev_x, outside_prev_y) = dir
                 .rotate_left_90()
                 .apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             let outside_prev = layout[outside_prev_y][outside_prev_x].unwrap();
 
+            // Update the current point.
             let (next_x, next_y) = dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             curr_p = Point2d::new(next_x, next_y);
 
+            // Like in `lay_out_border()`, this indicates that we've finished going the entire way
+            // around the ring. We return false to let the caller know that we're just done the
+            // current ring, not the entire grid.
             if curr_p == initial_p {
                 return false;
             }
 
+            // Find a node on the "outside" of the new current node.
             let (outside_curr_x, outside_curr_y) = dir
                 .rotate_left_90()
                 .apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             let outside_curr = layout[outside_curr_y][outside_curr_x].unwrap();
 
+            // Find the potential "next" node beside the current one. Note that we don't `unwrap()`
+            // this one, because whether it's been filled in yet is important information - if it
+            // has already been filled in, that tells us it might be in a ring outside of the
+            // current one.
             let (next_of_curr_x, next_of_curr_y) =
                 dir.apply_delta_to_usizes((curr_p.x(), curr_p.y()));
             let next_of_curr = layout[next_of_curr_y][next_of_curr_x];
 
+            // And put that all together to find the next neighbour, and decide which direction to
+            // keep going in.
             let (next_v, next_dir) = self.next_inner_ring_neighbour(
                 curr_v,
                 outside_prev,
@@ -240,18 +259,24 @@ impl Graph {
         }
     }
 
+    /// This bit doesn't look like much, but it does some heavy lifting. We need `curr` so we can
+    /// get all the neighbours of the current node - that's our initial list of potential next
+    /// nodes. `outside_prev` is a node in the "outside_prev" direction of the node before `curr`.
+    /// We need it so that we can exclude it when we check `outside_curr`'s neighbours. Finally we
+    /// have `next_of_curr`, which helps us determine which direction to go next (if it is `Some`,
+    /// then it's part of a ring outside of the current one).
     fn next_inner_ring_neighbour(
         &self,
         curr: i64,
-        outside: i64,
-        outside_next: i64,
+        outside_prev: i64,
+        outside_curr: i64,
         next_of_curr: Option<i64>,
         dir: Dir4,
     ) -> (i64, Dir4) {
         let curr_neighbours = self.get(&curr).unwrap();
-        let outside_next_neighbours = self.get(&outside_next).unwrap();
+        let outside_next_neighbours = self.get(&outside_curr).unwrap();
         for neighbour in curr_neighbours.iter() {
-            if *neighbour != outside && outside_next_neighbours.contains(neighbour) {
+            if *neighbour != outside_prev && outside_next_neighbours.contains(neighbour) {
                 return (*neighbour, Self::next_dir_inner(dir, next_of_curr));
             }
         }
