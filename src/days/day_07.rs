@@ -4,7 +4,7 @@ use std::{
     sync::LazyLock,
 };
 
-use aoclib_rs::{point::Point2d, prep_io, printwriteln};
+use aoclib_rs::{hash_map::explode_sparse_2d_grid, point::Point2d, prep_io, printwriteln};
 
 use regex::Regex;
 
@@ -83,7 +83,10 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, locs: &mut Locations) {
 }
 
 fn compute_abs_loc_rec(locs: &mut Locations, node: &str) {
-    let loc = locs.get(node).unwrap().clone();
+    let Some(loc) = locs.get(node) else {
+        return;
+    };
+    let loc = loc.clone();
 
     match loc {
         Location::Absolute(_) => {}
@@ -95,13 +98,15 @@ fn compute_abs_loc_rec(locs: &mut Locations, node: &str) {
 fn resolve_relative_loc_rec(locs: &mut Locations, node: &str, other: &str, dist: &Point2d<i64>) {
     compute_abs_loc_rec(locs, other);
 
-    let other = locs.get(other).unwrap();
+    let Some(other) = locs.get(other) else {
+        return;
+    };
     match other {
         Location::Absolute(p) => {
             let self_p = Point2d::new(p.x() + dist.x(), p.y() + dist.y());
             locs.insert(node.to_string(), Location::Absolute(self_p));
         }
-        _ => panic!("other not resolved"),
+        _ => {}
     }
 }
 
@@ -109,20 +114,48 @@ fn resolve_between_loc_rec(locs: &mut Locations, node: &str, a: &str, b: &str) {
     compute_abs_loc_rec(locs, a);
     compute_abs_loc_rec(locs, b);
 
-    let (a, b) = (locs.get(a).unwrap(), locs.get(b).unwrap());
+    let Some(a) = locs.get(a) else {
+        return;
+    };
+    let Some(b) = locs.get(b) else {
+        return;
+    };
     match (a, b) {
         (Location::Absolute(p1), Location::Absolute(p2)) => {
             let self_p = Point2d::new((p1.x() + p2.x()) / 2, (p1.y() + p2.y()) / 2);
             locs.insert(node.to_string(), Location::Absolute(self_p));
         }
-        _ => panic!("other not resolved"),
+        _ => {}
     }
 }
 
 fn part2<W: Write>(writer: &mut BufWriter<W>, locs: &mut Locations) {
-    const X: &str = "X";
+    let keys: Vec<String> = locs.keys().map(|s| s.clone()).collect();
+    keys.iter()
+        .for_each(|node| compute_abs_loc_rec(locs, &node));
 
-    compute_abs_loc_rec(locs, X);
-    let abs_loc = locs.get(X).unwrap().get_abs();
-    printwriteln!(writer, "{},{}", abs_loc.x(), abs_loc.y()).unwrap();
+    let locs: HashMap<Point2d<usize>, String> = locs
+        .iter()
+        .map(|(node, loc)| {
+            if let Location::Absolute(p) = loc {
+                (Point2d::new(p.x() as usize, p.y() as usize), node.clone())
+            } else {
+                (Point2d::new(0, 0), "".to_string())
+            }
+        })
+        .collect();
+
+    let grid = explode_sparse_2d_grid(&locs, "".to_string());
+    grid.iter().for_each(|row| {
+        row.iter().for_each(|cell| {
+            if cell == "" {
+                print!(" ");
+            } else {
+                print!("X");
+            }
+        });
+        println!();
+    });
+
+    //printwriteln!(writer, "{},{}", abs_loc.x(), abs_loc.y()).unwrap();
 }
