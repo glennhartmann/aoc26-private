@@ -77,61 +77,7 @@ impl Board {
             Tile::UpRightTrace,
         ]);
 
-        if let Some(up) = self.safe_get(x, y, 0, -1) {
-            match up {
-                Tile::Obstruction
-                | Tile::HorizontalTrace
-                | Tile::UpRightTrace
-                | Tile::UpLeftTrace => {
-                    Self::remove_up(&mut possibilities);
-                }
-                _ => {}
-            }
-        } else {
-            Self::remove_up(&mut possibilities);
-        }
-
-        if let Some(down) = self.safe_get(x, y, 0, 1) {
-            match down {
-                Tile::Obstruction
-                | Tile::HorizontalTrace
-                | Tile::DownRightTrace
-                | Tile::DownLeftTrace => {
-                    Self::remove_down(&mut possibilities);
-                }
-                _ => {}
-            }
-        } else {
-            Self::remove_down(&mut possibilities);
-        }
-
-        if let Some(left) = self.safe_get(x, y, -1, 0) {
-            match left {
-                Tile::Obstruction
-                | Tile::VerticalTrace
-                | Tile::UpLeftTrace
-                | Tile::DownLeftTrace => {
-                    Self::remove_left(&mut possibilities);
-                }
-                _ => {}
-            }
-        } else {
-            Self::remove_left(&mut possibilities);
-        }
-
-        if let Some(right) = self.safe_get(x, y, 1, 0) {
-            match right {
-                Tile::Obstruction
-                | Tile::VerticalTrace
-                | Tile::UpRightTrace
-                | Tile::DownRightTrace => {
-                    Self::remove_right(&mut possibilities);
-                }
-                _ => {}
-            }
-        } else {
-            Self::remove_right(&mut possibilities);
-        }
+        self.remove_impossible(x, y, &mut possibilities);
 
         // TODO: need to encode constraints as well. eg:
         // ..........
@@ -182,6 +128,64 @@ impl Board {
             if let Some(coords) = self.safe_to_get(x, y, -1, 0) {
                 self.solve_tile(coords.0, coords.1);
             }
+        }
+    }
+
+    fn remove_impossible(&self, x: usize, y: usize, possibilities: &mut HashSet<Tile>) {
+        if let Some(up) = self.safe_get(x, y, 0, -1) {
+            match up {
+                Tile::Obstruction
+                | Tile::HorizontalTrace
+                | Tile::UpRightTrace
+                | Tile::UpLeftTrace => {
+                    Self::remove_up(possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_up(possibilities);
+        }
+
+        if let Some(down) = self.safe_get(x, y, 0, 1) {
+            match down {
+                Tile::Obstruction
+                | Tile::HorizontalTrace
+                | Tile::DownRightTrace
+                | Tile::DownLeftTrace => {
+                    Self::remove_down(possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_down(possibilities);
+        }
+
+        if let Some(left) = self.safe_get(x, y, -1, 0) {
+            match left {
+                Tile::Obstruction
+                | Tile::VerticalTrace
+                | Tile::UpLeftTrace
+                | Tile::DownLeftTrace => {
+                    Self::remove_left(possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_left(possibilities);
+        }
+
+        if let Some(right) = self.safe_get(x, y, 1, 0) {
+            match right {
+                Tile::Obstruction
+                | Tile::VerticalTrace
+                | Tile::UpRightTrace
+                | Tile::DownRightTrace => {
+                    Self::remove_right(possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_right(possibilities);
         }
     }
 
