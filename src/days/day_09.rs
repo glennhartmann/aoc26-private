@@ -5,7 +5,7 @@ use std::{
     io::{BufWriter, Write},
 };
 
-use aoclib_rs::{dir::Dir4, prep_io, printwriteln};
+use aoclib_rs::{prep_io, printwriteln};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Tile {
@@ -132,6 +132,28 @@ impl Board {
         } else {
             Self::remove_right(&mut possibilities);
         }
+
+        if possibilities.len() == 1 {
+            possibilities.iter().for_each(|p| {
+                self[y][x] = *p;
+            });
+
+            if let Some(coords) = self.safe_to_get(x, y, 0, 1) {
+                self.solve_tile(coords.0, coords.1);
+            }
+
+            if let Some(coords) = self.safe_to_get(x, y, 0, -1) {
+                self.solve_tile(coords.0, coords.1);
+            }
+
+            if let Some(coords) = self.safe_to_get(x, y, 1, 0) {
+                self.solve_tile(coords.0, coords.1);
+            }
+
+            if let Some(coords) = self.safe_to_get(x, y, -1, 0) {
+                self.solve_tile(coords.0, coords.1);
+            }
+        }
     }
 
     fn remove_up(p: &mut HashSet<Tile>) {
@@ -159,6 +181,14 @@ impl Board {
     }
 
     fn safe_get(&self, x: usize, y: usize, dx: i32, dy: i32) -> Option<Tile> {
+        if let Some(coords) = self.safe_to_get(x, y, dx, dy) {
+            Some(self[coords.1][coords.0])
+        } else {
+            None
+        }
+    }
+
+    fn safe_to_get(&self, x: usize, y: usize, dx: i32, dy: i32) -> Option<(usize, usize)> {
         if dx < -1 || dx > 1 || dy < -1 || dy > 1 {
             panic!("invalid dx and/or dy");
         }
@@ -171,7 +201,7 @@ impl Board {
             return None;
         }
 
-        Some(self[((y as i32) + dy) as usize][((x as i32) + dy) as usize])
+        Some((((x as i32) + dx) as usize, ((y as i32) + dy) as usize))
     }
 }
 
