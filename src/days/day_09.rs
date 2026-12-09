@@ -133,6 +133,35 @@ impl Board {
             Self::remove_right(&mut possibilities);
         }
 
+        // TODO: need to encode constraints as well. eg:
+        // ..........
+        // .|.F..|...
+        // ..|....-..
+        // ...L.F-..J
+        // L...#...-.
+        // .....-...|
+        // ..7#L..|..
+        // |.........
+        // ..||..-.-.
+        // ..........
+        //
+        // =>
+        //
+        // F7F-.....7
+        // |||F..|L..
+        // ..||FJL-..
+        // ...LJF-..J
+        // L..7#L..-7
+        // F..JF-.F7|
+        // |F7#L..|||
+        // |||F...JLJ
+        // ||||..---7
+        // LJLJL----J
+        //
+        // You know the 2nd one must be 7 because it has to connect to left and down.
+        //
+        // Use set intersection.
+
         if possibilities.len() == 1 {
             possibilities.iter().for_each(|p| {
                 self[y][x] = *p;
