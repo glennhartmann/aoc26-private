@@ -169,6 +169,69 @@ impl Board {
         // You know the 2nd one must be 7 because it has to connect to left and down.
         //
         // Use set intersection.
+
+        if let Some(up) = self.safe_get(x, y, 0, -1) {
+            match up {
+                Tile::DownRightTrace | Tile::DownLeftTrace | Tile::VerticalTrace => {
+                    *possibilities = possibilities
+                        .intersection(&HashSet::from([
+                            Tile::UpRightTrace,
+                            Tile::UpLeftTrace,
+                            Tile::VerticalTrace,
+                        ]))
+                        .copied()
+                        .collect();
+                }
+                _ => {}
+            }
+        }
+
+        if let Some(down) = self.safe_get(x, y, 0, 1) {
+            match down {
+                Tile::UpRightTrace | Tile::UpLeftTrace | Tile::VerticalTrace => {
+                    *possibilities = possibilities
+                        .intersection(&HashSet::from([
+                            Tile::DownRightTrace,
+                            Tile::DownLeftTrace,
+                            Tile::VerticalTrace,
+                        ]))
+                        .copied()
+                        .collect();
+                }
+                _ => {}
+            }
+        }
+        if let Some(left) = self.safe_get(x, y, -1, 0) {
+            match left {
+                Tile::UpRightTrace | Tile::DownRightTrace | Tile::HorizontalTrace => {
+                    *possibilities = possibilities
+                        .intersection(&HashSet::from([
+                            Tile::UpLeftTrace,
+                            Tile::DownLeftTrace,
+                            Tile::HorizontalTrace,
+                        ]))
+                        .copied()
+                        .collect();
+                }
+                _ => {}
+            }
+        }
+
+        if let Some(right) = self.safe_get(x, y, 1, 0) {
+            match right {
+                Tile::UpLeftTrace | Tile::DownLeftTrace | Tile::HorizontalTrace => {
+                    *possibilities = possibilities
+                        .intersection(&HashSet::from([
+                            Tile::UpRightTrace,
+                            Tile::DownRightTrace,
+                            Tile::HorizontalTrace,
+                        ]))
+                        .copied()
+                        .collect();
+                }
+                _ => {}
+            }
+        }
     }
 
     fn modify_and_recurse(&mut self, x: usize, y: usize, possibilities: &HashSet<Tile>) {
