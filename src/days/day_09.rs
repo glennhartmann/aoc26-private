@@ -1,11 +1,13 @@
 use std::{
+    collections::HashSet,
     fmt,
+    hash::Hash,
     io::{BufWriter, Write},
 };
 
 use aoclib_rs::{dir::Dir4, prep_io, printwriteln};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Tile {
     Obstruction,
     DamagedTrace,
@@ -53,22 +55,123 @@ impl fmt::Display for Tile {
 struct Board(Vec<Vec<Tile>>);
 
 impl Board {
-    fn solve(&self) -> Self {
-        let mut nb = Self(vec![vec![Tile::DamagedTrace; self[0].len()]; self.len()]);
-
-        self.iter().enumerate().for_each(|(y, row)| {
-            row.iter().enumerate().for_each(|(x, tile)| {
-                self.solve_tile(x, y, tile, &mut nb);
-            })
-        });
-
-        nb
+    fn solve(&mut self) {
+        for y in 0..self.len() {
+            for x in 0..self[0].len() {
+                self.solve_tile(x, y);
+            }
+        }
     }
 
-    fn solve_tile(&self, x: usize, y: usize, tile: &Tile, nb: &mut Board) {
-        if *tile != Tile::DamagedTrace {
+    fn solve_tile(&mut self, x: usize, y: usize) {
+        if self[y][x] != Tile::DamagedTrace {
             return;
         }
+
+        let mut possibilities = HashSet::from([
+            Tile::VerticalTrace,
+            Tile::HorizontalTrace,
+            Tile::DownLeftTrace,
+            Tile::DownRightTrace,
+            Tile::UpLeftTrace,
+            Tile::UpRightTrace,
+        ]);
+
+        if let Some(up) = self.safe_get(x, y, 0, -1) {
+            match up {
+                Tile::Obstruction
+                | Tile::HorizontalTrace
+                | Tile::UpRightTrace
+                | Tile::UpLeftTrace => {
+                    Self::remove_up(&mut possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_up(&mut possibilities);
+        }
+
+        if let Some(down) = self.safe_get(x, y, 0, 1) {
+            match down {
+                Tile::Obstruction
+                | Tile::HorizontalTrace
+                | Tile::DownRightTrace
+                | Tile::DownLeftTrace => {
+                    Self::remove_down(&mut possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_down(&mut possibilities);
+        }
+
+        if let Some(left) = self.safe_get(x, y, -1, 0) {
+            match left {
+                Tile::Obstruction
+                | Tile::VerticalTrace
+                | Tile::UpLeftTrace
+                | Tile::DownLeftTrace => {
+                    Self::remove_left(&mut possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_left(&mut possibilities);
+        }
+
+        if let Some(right) = self.safe_get(x, y, 1, 0) {
+            match right {
+                Tile::Obstruction
+                | Tile::VerticalTrace
+                | Tile::UpRightTrace
+                | Tile::DownRightTrace => {
+                    Self::remove_right(&mut possibilities);
+                }
+                _ => {}
+            }
+        } else {
+            Self::remove_right(&mut possibilities);
+        }
+    }
+
+    fn remove_up(p: &mut HashSet<Tile>) {
+        p.remove(&Tile::VerticalTrace);
+        p.remove(&Tile::UpLeftTrace);
+        p.remove(&Tile::UpRightTrace);
+    }
+
+    fn remove_down(p: &mut HashSet<Tile>) {
+        p.remove(&Tile::VerticalTrace);
+        p.remove(&Tile::DownLeftTrace);
+        p.remove(&Tile::DownRightTrace);
+    }
+
+    fn remove_left(p: &mut HashSet<Tile>) {
+        p.remove(&Tile::HorizontalTrace);
+        p.remove(&Tile::DownLeftTrace);
+        p.remove(&Tile::UpLeftTrace);
+    }
+
+    fn remove_right(p: &mut HashSet<Tile>) {
+        p.remove(&Tile::HorizontalTrace);
+        p.remove(&Tile::DownRightTrace);
+        p.remove(&Tile::UpRightTrace);
+    }
+
+    fn safe_get(&self, x: usize, y: usize, dx: i32, dy: i32) -> Option<Tile> {
+        if dx < -1 || dx > 1 || dy < -1 || dy > 1 {
+            panic!("invalid dx and/or dy");
+        }
+
+        if (x == 0 && dx == -1)
+            || (y == 0 && dy == -1)
+            || (x == self[0].len() - 1 && dx == 1)
+            || (y == self.len() - 1 && dy == 1)
+        {
+            return None;
+        }
+
+        Some(self[((y as i32) + dy) as usize][((x as i32) + dy) as usize])
     }
 }
 
@@ -103,8 +206,8 @@ pub fn run(example: bool) {
     part1(&mut writer, &mut board);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, board: &Board) {
-    let board = board.solve();
+fn part1<W: Write>(writer: &mut BufWriter<W>, board: &mut Board) {
+    board.solve();
     println!("{}", board);
     printwriteln!(writer, "").unwrap();
 }
