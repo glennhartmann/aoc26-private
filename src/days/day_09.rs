@@ -5,6 +5,7 @@ use std::{
 
 use aoclib_rs::{dir::Dir4, prep_io, printwriteln};
 
+#[derive(Clone, Debug, PartialEq)]
 enum Tile {
     Obstruction,
     DamagedTrace,
@@ -51,6 +52,26 @@ impl fmt::Display for Tile {
 #[derive(derive_more::Deref, derive_more::DerefMut)]
 struct Board(Vec<Vec<Tile>>);
 
+impl Board {
+    fn solve(&self) -> Self {
+        let mut nb = Self(vec![vec![Tile::DamagedTrace; self[0].len()]; self.len()]);
+
+        self.iter().enumerate().for_each(|(y, row)| {
+            row.iter().enumerate().for_each(|(x, tile)| {
+                self.solve_tile(x, y, tile, &mut nb);
+            })
+        });
+
+        nb
+    }
+
+    fn solve_tile(&self, x: usize, y: usize, tile: &Tile, nb: &mut Board) {
+        if *tile != Tile::DamagedTrace {
+            return;
+        }
+    }
+}
+
 impl From<&Vec<&str>> for Board {
     fn from(v: &Vec<&str>) -> Self {
         Self(
@@ -77,12 +98,13 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 9, example).unwrap();
 
-    let board = Board::from(&contents);
-    println!("{}", board);
+    let mut board = Board::from(&contents);
 
-    part1(&mut writer);
+    part1(&mut writer, &mut board);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>) {
+fn part1<W: Write>(writer: &mut BufWriter<W>, board: &Board) {
+    let board = board.solve();
+    println!("{}", board);
     printwriteln!(writer, "").unwrap();
 }
