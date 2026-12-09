@@ -305,6 +305,27 @@ impl Board {
 
         Some((((x as i32) + dx) as usize, ((y as i32) + dy) as usize))
     }
+
+    fn print_time(&self) -> i64 {
+        let mut total = 0;
+
+        self.iter().enumerate().for_each(|(y, row)| {
+            row.iter().enumerate().for_each(|(x, tile)| {
+                total += (1 + (y as i64) + 1000 * (x as i64))
+                    * match tile {
+                        Tile::VerticalTrace => 2,
+                        Tile::HorizontalTrace => 3,
+                        Tile::DownLeftTrace => 7,
+                        Tile::DownRightTrace => 5,
+                        Tile::UpLeftTrace => 13,
+                        Tile::UpRightTrace => 11,
+                        _ => 0,
+                    };
+            })
+        });
+
+        total
+    }
 }
 
 impl From<&Vec<&str>> for Board {
@@ -341,5 +362,6 @@ pub fn run(example: bool) {
 fn part1<W: Write>(writer: &mut BufWriter<W>, board: &mut Board) {
     board.solve();
     println!("{}", board);
-    printwriteln!(writer, "").unwrap();
+    let t = board.print_time();
+    printwriteln!(writer, "{}", t).unwrap();
 }
