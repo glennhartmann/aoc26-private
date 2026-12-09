@@ -78,57 +78,8 @@ impl Board {
         ]);
 
         self.remove_impossible(x, y, &mut possibilities);
-
-        // TODO: need to encode constraints as well. eg:
-        // ..........
-        // .|.F..|...
-        // ..|....-..
-        // ...L.F-..J
-        // L...#...-.
-        // .....-...|
-        // ..7#L..|..
-        // |.........
-        // ..||..-.-.
-        // ..........
-        //
-        // =>
-        //
-        // F7F-.....7
-        // |||F..|L..
-        // ..||FJL-..
-        // ...LJF-..J
-        // L..7#L..-7
-        // F..JF-.F7|
-        // |F7#L..|||
-        // |||F...JLJ
-        // ||||..---7
-        // LJLJL----J
-        //
-        // You know the 2nd one must be 7 because it has to connect to left and down.
-        //
-        // Use set intersection.
-
-        if possibilities.len() == 1 {
-            possibilities.iter().for_each(|p| {
-                self[y][x] = *p;
-            });
-
-            if let Some(coords) = self.safe_to_get(x, y, 0, 1) {
-                self.solve_tile(coords.0, coords.1);
-            }
-
-            if let Some(coords) = self.safe_to_get(x, y, 0, -1) {
-                self.solve_tile(coords.0, coords.1);
-            }
-
-            if let Some(coords) = self.safe_to_get(x, y, 1, 0) {
-                self.solve_tile(coords.0, coords.1);
-            }
-
-            if let Some(coords) = self.safe_to_get(x, y, -1, 0) {
-                self.solve_tile(coords.0, coords.1);
-            }
-        }
+        self.apply_constraints(x, y, &mut possibilities);
+        self.modify_and_recurse(x, y, &mut possibilities);
     }
 
     fn remove_impossible(&self, x: usize, y: usize, possibilities: &mut HashSet<Tile>) {
@@ -186,6 +137,61 @@ impl Board {
             }
         } else {
             Self::remove_right(possibilities);
+        }
+    }
+
+    fn apply_constraints(&self, x: usize, y: usize, possibilities: &mut HashSet<Tile>) {
+        // TODO: need to encode constraints as well. eg:
+        // ..........
+        // .|.F..|...
+        // ..|....-..
+        // ...L.F-..J
+        // L...#...-.
+        // .....-...|
+        // ..7#L..|..
+        // |.........
+        // ..||..-.-.
+        // ..........
+        //
+        // =>
+        //
+        // F7F-.....7
+        // |||F..|L..
+        // ..||FJL-..
+        // ...LJF-..J
+        // L..7#L..-7
+        // F..JF-.F7|
+        // |F7#L..|||
+        // |||F...JLJ
+        // ||||..---7
+        // LJLJL----J
+        //
+        // You know the 2nd one must be 7 because it has to connect to left and down.
+        //
+        // Use set intersection.
+    }
+
+    fn modify_and_recurse(&mut self, x: usize, y: usize, possibilities: &HashSet<Tile>) {
+        if possibilities.len() == 1 {
+            possibilities.iter().for_each(|p| {
+                self[y][x] = *p;
+            });
+
+            if let Some(coords) = self.safe_to_get(x, y, 0, 1) {
+                self.solve_tile(coords.0, coords.1);
+            }
+
+            if let Some(coords) = self.safe_to_get(x, y, 0, -1) {
+                self.solve_tile(coords.0, coords.1);
+            }
+
+            if let Some(coords) = self.safe_to_get(x, y, 1, 0) {
+                self.solve_tile(coords.0, coords.1);
+            }
+
+            if let Some(coords) = self.safe_to_get(x, y, -1, 0) {
+                self.solve_tile(coords.0, coords.1);
+            }
         }
     }
 
