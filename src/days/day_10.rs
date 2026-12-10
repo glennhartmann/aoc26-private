@@ -223,7 +223,7 @@ pub fn run(example: bool) {
     let mut r = Regions::from(&contents);
 
     let shelters2 = part1(&mut writer, &mut r);
-    part2(&mut writer, &shelters2);
+    part2(&mut writer, &r, &shelters2);
 }
 
 fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) -> Vec<Vec<Point2d<usize>>> {
@@ -232,6 +232,51 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) -> Vec<Vec<Point2
     shelters2
 }
 
-fn part2<W: Write>(writer: &mut BufWriter<W>, shelters2: &Vec<Vec<Point2d<usize>>>) {
+#[derive(Clone, Copy, Hash, Eq, PartialEq)]
+struct CopyableVec<'a, T: Copy>(&'a Vec<T>);
+
+struct BroadcastRegion<'a> {
+    r: &'a Region,
+}
+
+impl<'a> BroadcastRegion<'a> {
+    fn new(r: &'a Region) -> Self {
+        Self { r }
+    }
+}
+
+impl<'a> Dijkstrable for BroadcastRegion<'a> {
+    type Point = CopyableVec<'a, (usize, usize)>;
+    type Bounds = (usize, usize);
+    type Dist = i64;
+    type PQE = PqElement<CopyableVec<'a, (usize, usize)>, i64>;
+
+    fn neighbours(
+        &self,
+        p: Self::Point,
+        b: Self::Bounds,
+    ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
+        iter::zip(Dir4::iter_valid_usizes_deltas(p, b), iter::repeat(1))
+    }
+
+    fn is_impossible(&self, p: Self::Point) -> bool {
+        self.0[p.1][p.0].0 == Tile::Crystal
+    }
+
+    fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
+        self.0[p.1][p.0].1
+    }
+
+    fn set_dist(&mut self, p: Self::Point, dist: Option<Self::Dist>) {
+        self.0[p.1][p.0].1 = dist;
+    }
+}
+
+fn part2<W: Write>(writer: &mut BufWriter<W>, r: &Regions, shelters2: &Vec<Vec<Point2d<usize>>>) {
+    let br: Vec<_> = r
+        .iter()
+        .map(|region| BroadcastRegion::new(region))
+        .collect();
+    //br.iter().for_each(|br| br.dijkstra());
     printwriteln!(writer, "").unwrap();
 }
