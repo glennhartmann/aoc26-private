@@ -239,12 +239,12 @@ struct CopyableVec<T>(Vec<T>);
 
 struct BroadcastRegion<'a> {
     r: &'a Region,
-    s: &'a Vec<Vec<Point2d<usize>>>,
+    s: &'a Vec<Point2d<usize>>,
     d: HashMap<CopyableVec<(usize, usize)>, Option<i64>>,
 }
 
 impl<'a> BroadcastRegion<'a> {
-    fn new(r: &'a Region, s: &'a Vec<Vec<Point2d<usize>>>) -> Self {
+    fn new(r: &'a Region, s: &'a Vec<Point2d<usize>>) -> Self {
         Self {
             r,
             s,
@@ -254,6 +254,12 @@ impl<'a> BroadcastRegion<'a> {
 
     fn is_safe(&self, r: (usize, usize)) -> bool {
         self.r[r.1][r.0].0 != Tile::Crystal
+    }
+
+    fn dist(&self) {
+        let s: Vec<_> = self.s.iter().map(|p| (p.x(), p.y())).collect();
+        let d = self.d.get(&CopyableVec(s)).unwrap();
+        println!("{}", d.unwrap());
     }
 }
 
@@ -314,10 +320,19 @@ impl<'a> Dijkstrable for BroadcastRegion<'a> {
 }
 
 fn part2<W: Write>(writer: &mut BufWriter<W>, r: &Regions, shelters2: &Vec<Vec<Point2d<usize>>>) {
-    let br: Vec<_> = r
+    let mut br: Vec<_> = r
         .iter()
-        .map(|region| BroadcastRegion::new(region, shelters2))
+        .enumerate() // TODO: zip
+        .map(|(i, region)| BroadcastRegion::new(region, &shelters2[i]))
         .collect();
-    br.iter().for_each(|br| br.dijkstra((0, 0), 0, (0, 0)));
+    br.iter_mut().for_each(|br| {
+        let robots: Vec<_> =
+            br.r.get_robot_positions()
+                .iter()
+                .map(|r| (r.x(), r.y()))
+                .collect();
+        br.dijkstra(Some(CopyableVec(robots)), 0, (0, 0));
+        br.dist();
+    });
     printwriteln!(writer, "").unwrap();
 }
