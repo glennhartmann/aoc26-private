@@ -1,3 +1,5 @@
+use crate::dijkstra::{Dijkstrable, PqElement};
+
 use std::{
     collections::HashMap,
     fmt,
@@ -6,7 +8,6 @@ use std::{
 };
 
 use aoclib_rs::{
-    dijkstra::{Dijkstrable, PqElement},
     dir::{Dir4, Direction},
     point::Point2d,
     prep_io, printwriteln,
@@ -250,41 +251,65 @@ impl<'a> BroadcastRegion<'a> {
             d: HashMap::new(),
         }
     }
+
+    fn is_safe(&self, r: (usize, usize)) -> bool {
+        self.r[r.1][r.0].0 != Tile::Crystal
+    }
 }
 
-impl<'a> crate::dijkstra::Dijkstrable for BroadcastRegion<'a> {
-    type Point = CopyableVec<(usize, usize)>;
+impl<'a> Dijkstrable for BroadcastRegion<'a> {
+    type Point = Option<CopyableVec<(usize, usize)>>;
     type Bounds = (usize, usize);
     type Dist = i64;
-    type PQE = crate::dijkstra::PqElement<CopyableVec<(usize, usize)>, i64>;
+    type PQE = PqElement<Option<CopyableVec<(usize, usize)>>, i64>;
 
     fn neighbours(
         &self,
         p: Self::Point,
-        b: Self::Bounds,
+        _: Self::Bounds,
     ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
         iter::zip(
             Dir4::iter().map(move |d| {
-                CopyableVec(
+                let mut at_least_one_good = false;
+                let neighbour = Some(CopyableVec(if let Some(p) = &p {
                     p.iter()
-                        .map(|r| d.apply_delta_to_usizes((r.0, r.1)))
-                        .collect::<Vec<_>>(),
-                )
+                        .map(|r| {
+                            let new_r = d.apply_delta_to_usizes((r.0, r.1));
+                            if self.is_safe(new_r) {
+                                at_least_one_good = true;
+                                new_r
+                            } else {
+                                *r
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                } else {
+                    panic!("should always be Some() here");
+                }));
+
+                if at_least_one_good {
+                    neighbour
+                } else {
+                    None
+                }
             }),
             iter::repeat(1),
         )
     }
 
-    fn is_impossible(&self, _: Self::Point) -> bool {
-        false // TODO
+    fn is_impossible(&self, p: Self::Point) -> bool {
+        p.is_none()
     }
 
     fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
-        self.d.get(&p).copied()?
+        self.d
+            .get(&p.expect("should always be Some() here"))
+            .copied()?
     }
 
     fn set_dist(&mut self, p: Self::Point, dist: Option<Self::Dist>) {
-        self.d.insert(p, dist);
+        self.d
+            .insert(p.expect("should always be Some() here"), dist);
     }
 }
 
@@ -293,6 +318,6 @@ fn part2<W: Write>(writer: &mut BufWriter<W>, r: &Regions, shelters2: &Vec<Vec<P
         .iter()
         .map(|region| BroadcastRegion::new(region, shelters2))
         .collect();
-    //br.iter().for_each(|br| br.dijkstra());
+    br.iter().for_each(|br| br.dijkstra((0, 0), 0, (0, 0)));
     printwriteln!(writer, "").unwrap();
 }
