@@ -49,48 +49,54 @@ struct Region(Vec<Vec<(Tile, Option<i64>)>>);
 impl Region {
     fn get_dist_sum(&mut self) -> i64 {
         let robots = self.get_robot_positions();
-
-        robots
-            .iter()
-            .map(|r| {
-                self.reset();
-                self.dijkstra((r.x(), r.y()), 0, (self[0].len(), self.len()));
-                for row in self.iter() {
-                    let mut it = row.iter();
-                    loop {
-                        let shelter = it.find(|(tile, _)| *tile == Tile::Shelter);
-                        let Some(shelter) = shelter else {
-                            break;
-                        };
-
-                        if let Some(dist) = shelter.1 {
-                            return dist;
-                        }
-                    }
-                }
-
-                panic!("couldn't find reachable shelter");
-            })
-            .sum()
+        robots.iter().map(|r| self.get_dist_for_robot(r)).sum()
     }
 
     fn get_robot_positions(&self) -> Vec<Point2d<usize>> {
         let mut v = Vec::new();
 
         self.iter().enumerate().for_each(|(y, row)| {
-            let mut prev_pos = 0;
-            let mut it = row.iter();
-            loop {
-                let pos = it.position(|(tile, _)| *tile == Tile::Robot);
-                let Some(pos) = pos else {
-                    break;
-                };
-                v.push(Point2d::new(prev_pos + pos, y));
-                prev_pos = prev_pos + pos + 1;
-            }
+            Self::get_robot_positions_in_row(y, row, &mut v);
         });
 
         v
+    }
+
+    fn get_robot_positions_in_row(
+        y: usize,
+        row: &Vec<(Tile, Option<i64>)>,
+        v: &mut Vec<Point2d<usize>>,
+    ) {
+        let mut prev_pos = 0;
+        let mut it = row.iter();
+        loop {
+            let pos = it.position(|(tile, _)| *tile == Tile::Robot);
+            let Some(pos) = pos else {
+                break;
+            };
+            v.push(Point2d::new(prev_pos + pos, y));
+            prev_pos = prev_pos + pos + 1;
+        }
+    }
+
+    fn get_dist_for_robot(&mut self, r: &Point2d<usize>) -> i64 {
+        self.reset();
+        self.dijkstra((r.x(), r.y()), 0, (self[0].len(), self.len()));
+        for row in self.iter() {
+            let mut it = row.iter();
+            loop {
+                let shelter = it.find(|(tile, _)| *tile == Tile::Shelter);
+                let Some(shelter) = shelter else {
+                    break;
+                };
+
+                if let Some(dist) = shelter.1 {
+                    return dist;
+                }
+            }
+        }
+
+        panic!("couldn't find reachable shelter");
     }
 
     fn reset(&mut self) {
