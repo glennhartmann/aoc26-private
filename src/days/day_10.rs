@@ -102,11 +102,10 @@ pub fn run(example: bool) {
     let (mut writer, contents) = prep_io(&mut contents, 10, example).unwrap();
 
     let r = Regions::from(&contents);
-    println!("{}", r);
 
-    part1(&mut writer);
+    part1(&mut writer, &r);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>) {
+fn part1<W: Write>(writer: &mut BufWriter<W>, r: &Regions) {
     printwriteln!(writer, "").unwrap();
 }
