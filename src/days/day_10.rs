@@ -233,13 +233,13 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) -> Vec<Vec<Point2
     shelters2
 }
 
-#[derive(Clone, Copy, Hash, Eq, PartialEq, Debug, derive_more::Deref, derive_more::DerefMut)]
-struct CopyableVec<'a, T: Copy>(&'a Vec<T>);
+#[derive(Clone, Hash, Eq, PartialEq, Debug, derive_more::Deref, derive_more::DerefMut)]
+struct CopyableVec<T>(Vec<T>);
 
 struct BroadcastRegion<'a> {
     r: &'a Region,
     s: &'a Vec<Vec<Point2d<usize>>>,
-    d: HashMap<CopyableVec<'a, (usize, usize)>, Option<i64>>,
+    d: HashMap<CopyableVec<(usize, usize)>, Option<i64>>,
 }
 
 impl<'a> BroadcastRegion<'a> {
@@ -252,11 +252,11 @@ impl<'a> BroadcastRegion<'a> {
     }
 }
 
-impl<'a> Dijkstrable for BroadcastRegion<'a> {
-    type Point = CopyableVec<'a, (usize, usize)>;
+impl<'a> crate::dijkstra::Dijkstrable for BroadcastRegion<'a> {
+    type Point = CopyableVec<(usize, usize)>;
     type Bounds = (usize, usize);
     type Dist = i64;
-    type PQE = PqElement<CopyableVec<'a, (usize, usize)>, i64>;
+    type PQE = crate::dijkstra::PqElement<CopyableVec<(usize, usize)>, i64>;
 
     fn neighbours(
         &self,
@@ -264,17 +264,19 @@ impl<'a> Dijkstrable for BroadcastRegion<'a> {
         b: Self::Bounds,
     ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
         iter::zip(
-            Dir4::iter().map(|d| {
-                p.iter().map(|r| {
-                    let new_r = d.apply_delta_to_usizes((r.0, r.1));
-                });
+            Dir4::iter().map(move |d| {
+                CopyableVec(
+                    p.iter()
+                        .map(|r| d.apply_delta_to_usizes((r.0, r.1)))
+                        .collect::<Vec<_>>(),
+                )
             }),
             iter::repeat(1),
         )
     }
 
-    fn is_impossible(&self, p: Self::Point) -> bool {
-        false
+    fn is_impossible(&self, _: Self::Point) -> bool {
+        false // TODO
     }
 
     fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
