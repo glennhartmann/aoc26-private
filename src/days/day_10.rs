@@ -47,9 +47,20 @@ impl fmt::Display for Tile {
 struct Region(Vec<Vec<(Tile, Option<i64>)>>);
 
 impl Region {
-    fn get_dist_sum(&mut self) -> i64 {
+    fn get_dist_sum(&mut self) -> (i64, Vec<Point2d<usize>>) {
         let robots = self.get_robot_positions();
-        robots.iter().map(|r| self.get_dist_for_robot(r)).sum()
+        let mut shelters = Vec::new();
+        (
+            robots
+                .iter()
+                .map(|r| {
+                    let (dist, shelter) = self.get_dist_for_robot(r);
+                    shelters.push(shelter);
+                    dist
+                })
+                .sum(),
+            shelters,
+        )
     }
 
     fn get_robot_positions(&self) -> Vec<Point2d<usize>> {
@@ -79,19 +90,19 @@ impl Region {
         }
     }
 
-    fn get_dist_for_robot(&mut self, r: &Point2d<usize>) -> i64 {
+    fn get_dist_for_robot(&mut self, r: &Point2d<usize>) -> (i64, Point2d<usize>) {
         self.reset();
         self.dijkstra((r.x(), r.y()), 0, (self[0].len(), self.len()));
-        for row in self.iter() {
-            let mut it = row.iter();
+        for (y, row) in self.iter().enumerate() {
+            let mut it = row.iter().enumerate();
             loop {
-                let shelter = it.find(|(tile, _)| *tile == Tile::Shelter);
-                let Some(shelter) = shelter else {
+                let shelter = it.find(|(_, (tile, _))| *tile == Tile::Shelter);
+                let Some((x, shelter)) = shelter else {
                     break;
                 };
 
                 if let Some(dist) = shelter.1 {
-                    return dist;
+                    return (dist, Point2d::new(x, y));
                 }
             }
         }
@@ -158,8 +169,18 @@ impl Dijkstrable for Region {
 struct Regions(Vec<Region>);
 
 impl Regions {
-    fn get_dist_sum_product(&mut self) -> i64 {
-        self.iter_mut().map(Region::get_dist_sum).product()
+    fn get_dist_sum_product(&mut self) -> (i64, Vec<Vec<Point2d<usize>>>) {
+        let mut shelters2 = Vec::new();
+        (
+            self.iter_mut()
+                .map(|region| {
+                    let (sum, shelters) = region.get_dist_sum();
+                    shelters2.push(shelters);
+                    sum
+                })
+                .product(),
+            shelters2,
+        )
     }
 }
 
@@ -201,10 +222,16 @@ pub fn run(example: bool) {
 
     let mut r = Regions::from(&contents);
 
-    part1(&mut writer, &mut r);
+    let shelters2 = part1(&mut writer, &mut r);
+    part2(&mut writer, &shelters2);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) {
-    let answer = r.get_dist_sum_product();
+fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) -> Vec<Vec<Point2d<usize>>> {
+    let (answer, shelters2) = r.get_dist_sum_product();
     printwriteln!(writer, "{}", answer).unwrap();
+    shelters2
+}
+
+fn part2<W: Write>(writer: &mut BufWriter<W>, shelters2: &Vec<Vec<Point2d<usize>>>) {
+    printwriteln!(writer, "").unwrap();
 }
