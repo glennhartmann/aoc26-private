@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     fmt,
     io::{BufWriter, Write},
     iter,
@@ -232,16 +233,22 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) -> Vec<Vec<Point2
     shelters2
 }
 
-#[derive(Clone, Copy, Hash, Eq, PartialEq)]
+#[derive(Clone, Copy, Hash, Eq, PartialEq, Debug, derive_more::Deref, derive_more::DerefMut)]
 struct CopyableVec<'a, T: Copy>(&'a Vec<T>);
 
 struct BroadcastRegion<'a> {
     r: &'a Region,
+    s: &'a Vec<Vec<Point2d<usize>>>,
+    d: HashMap<CopyableVec<'a, (usize, usize)>, Option<i64>>,
 }
 
 impl<'a> BroadcastRegion<'a> {
-    fn new(r: &'a Region) -> Self {
-        Self { r }
+    fn new(r: &'a Region, s: &'a Vec<Vec<Point2d<usize>>>) -> Self {
+        Self {
+            r,
+            s,
+            d: HashMap::new(),
+        }
     }
 }
 
@@ -256,26 +263,33 @@ impl<'a> Dijkstrable for BroadcastRegion<'a> {
         p: Self::Point,
         b: Self::Bounds,
     ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
-        iter::zip(Dir4::iter_valid_usizes_deltas(p, b), iter::repeat(1))
+        iter::zip(
+            Dir4::iter().map(|d| {
+                p.iter().map(|r| {
+                    let new_r = d.apply_delta_to_usizes((r.0, r.1));
+                });
+            }),
+            iter::repeat(1),
+        )
     }
 
     fn is_impossible(&self, p: Self::Point) -> bool {
-        self.0[p.1][p.0].0 == Tile::Crystal
+        false
     }
 
     fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
-        self.0[p.1][p.0].1
+        self.d.get(&p).copied()?
     }
 
     fn set_dist(&mut self, p: Self::Point, dist: Option<Self::Dist>) {
-        self.0[p.1][p.0].1 = dist;
+        self.d.insert(p, dist);
     }
 }
 
 fn part2<W: Write>(writer: &mut BufWriter<W>, r: &Regions, shelters2: &Vec<Vec<Point2d<usize>>>) {
     let br: Vec<_> = r
         .iter()
-        .map(|region| BroadcastRegion::new(region))
+        .map(|region| BroadcastRegion::new(region, shelters2))
         .collect();
     //br.iter().for_each(|br| br.dijkstra());
     printwriteln!(writer, "").unwrap();
