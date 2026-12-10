@@ -47,13 +47,29 @@ impl fmt::Display for Tile {
 struct Region(Vec<Vec<(Tile, Option<i64>)>>);
 
 impl Region {
-    fn get_dist_sum(&self) -> i64 {
+    fn get_dist_sum(&mut self) -> i64 {
         let robots = self.get_robot_positions();
 
         robots
             .iter()
             .map(|r| {
-                0 // TODO
+                self.reset();
+                self.dijkstra((r.x(), r.y()), 0, (self[0].len(), self.len()));
+                for row in self.iter() {
+                    let mut it = row.iter();
+                    loop {
+                        let shelter = it.find(|(tile, _)| *tile == Tile::Shelter);
+                        let Some(shelter) = shelter else {
+                            break;
+                        };
+
+                        if let Some(dist) = shelter.1 {
+                            return dist;
+                        }
+                    }
+                }
+
+                panic!("couldn't find reachable shelter");
             })
             .sum()
     }
@@ -75,6 +91,11 @@ impl Region {
         });
 
         v
+    }
+
+    fn reset(&mut self) {
+        self.iter_mut()
+            .for_each(|row| row.iter_mut().for_each(|(_, dist)| *dist = None));
     }
 }
 
@@ -131,8 +152,8 @@ impl Dijkstrable for Region {
 struct Regions(Vec<Region>);
 
 impl Regions {
-    fn get_dist_sum_product(&self) -> i64 {
-        self.iter().map(Region::get_dist_sum).product()
+    fn get_dist_sum_product(&mut self) -> i64 {
+        self.iter_mut().map(Region::get_dist_sum).product()
     }
 }
 
@@ -172,12 +193,12 @@ pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 10, example).unwrap();
 
-    let r = Regions::from(&contents);
+    let mut r = Regions::from(&contents);
 
-    part1(&mut writer, &r);
+    part1(&mut writer, &mut r);
 }
 
-fn part1<W: Write>(writer: &mut BufWriter<W>, r: &Regions) {
+fn part1<W: Write>(writer: &mut BufWriter<W>, r: &mut Regions) {
     let answer = r.get_dist_sum_product();
     printwriteln!(writer, "{}", answer).unwrap();
 }
