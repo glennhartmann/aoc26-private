@@ -66,20 +66,20 @@ enum Instruction {
 impl Instruction {
     fn exec(&self, acc: i64) -> i64 {
         match self {
-            Self::Add(x, c) => Self::maybe_add(*x, acc, *c),
-            Self::Sub(x, c) => Self::maybe_add(*x, -acc, *c),
+            Self::Add(x, c) => Self::maybe_add(*x, acc, acc, *c),
+            Self::Sub(x, c) => Self::maybe_add(*x, -acc, acc, *c),
         }
     }
 
-    fn maybe_add(x: i64, acc: i64, c: Option<Cond>) -> i64 {
+    fn maybe_add(x: i64, maybe_neg_acc: i64, acc: i64, c: Option<Cond>) -> i64 {
         if let Some(c) = c {
             if c.exec(acc) {
-                x + acc
+                x + maybe_neg_acc
             } else {
                 acc
             }
         } else {
-            x + acc
+            x + maybe_neg_acc
         }
     }
 }
