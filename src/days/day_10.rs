@@ -1,3 +1,5 @@
+use aoc26::{char_enum, grid};
+
 use std::{
     fmt,
     io::{BufWriter, Write},
@@ -11,40 +13,15 @@ use aoclib_rs::{
     prep_io, printwriteln,
 };
 
-#[derive(Clone, Debug, PartialEq)]
-enum Tile {
-    Path,
-    Crystal,
-    Robot,
-    Shelter,
-}
+char_enum!(
+    Tile,
+    (Path, '.'),
+    (Crystal, '#'),
+    (Robot, '@'),
+    (Shelter, 'S')
+);
 
-impl From<char> for Tile {
-    fn from(c: char) -> Self {
-        match c {
-            '.' => Self::Path,
-            '#' => Self::Crystal,
-            '@' => Self::Robot,
-            'S' => Self::Shelter,
-            _ => panic!("invalid input"),
-        }
-    }
-}
-
-impl fmt::Display for Tile {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Tile::Path => write!(f, ".")?,
-            Tile::Crystal => write!(f, "#")?,
-            Tile::Robot => write!(f, "@")?,
-            Tile::Shelter => write!(f, "S")?,
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
-struct Region(Vec<Vec<(Tile, Option<i64>)>>);
+grid!(Region, (Tile, Option<i64>));
 
 impl Region {
     fn get_dist_sum(&mut self) -> i64 {
