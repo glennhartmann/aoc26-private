@@ -1,0 +1,119 @@
+#[macro_export]
+macro_rules! char_enum {
+    ( $n:ident, $( ($i:ident, $v:expr) ),+ ) => {
+        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+        enum $n {
+            $(
+                $i,
+            )*
+        }
+
+        impl From<char> for $n {
+            fn from(c: char) -> Self {
+                match c {
+                    $(
+                        $v => Self::$i,
+                    )*
+                    _ => panic!("invalid input"),
+                }
+            }
+        }
+
+        impl std::fmt::Display for $n {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                match self {
+                    $(
+                        Self::$i => write!(f, "{}", $v)?,
+                    )*
+                }
+                Ok(())
+            }
+        }
+    };
+}
+
+char_enum!(Tile, (A, 'c'), (B, 'd'));
+
+#[macro_export]
+macro_rules! grid {
+    ( $n:ident, $e:ty ) => {
+        #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
+        struct $n(Vec<Vec<$e>>);
+
+        #[allow(dead_code)]
+        impl $n {
+            fn width(&self) -> usize {
+                self[0].len()
+            }
+
+            fn height(&self) -> usize {
+                self.len()
+            }
+
+            fn at(&self, x: usize, y: usize) -> &$e {
+                &self[y][x]
+            }
+
+            fn for_each<F>(self, f: &mut F)
+            where
+                Self: Sized,
+                F: FnMut(usize, usize, &$e),
+            {
+                self.iter().enumerate().for_each(|(y, row)| {
+                    row.iter().enumerate().for_each(|(x, tile)| f(x, y, tile))
+                });
+            }
+
+            fn map<B, F>(self, f: &mut F) -> Vec<Vec<B>>
+            where
+                Self: Sized,
+                F: FnMut(usize, usize, &$e) -> B,
+            {
+                self.iter().enumerate().map(|(y, row)| {
+                    row.iter().enumerate().map(|(x, tile)| f(x, y, tile)).collect()
+                }).collect()
+            }
+        }
+    };
+}
+
+#[macro_export]
+macro_rules! grid_display {
+    ( $n:ident ) => {
+        impl std::fmt::Display for $n {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                for (i, row) in self.iter().enumerate() {
+                    if i > 0 {
+                        writeln!(f)?;
+                    }
+                    for tile in row {
+                        write!(f, "{}", tile)?;
+                    }
+                }
+                Ok(())
+            }
+        }
+    };
+}
+
+#[macro_export]
+macro_rules! char_enum_grid_extras {
+    ( $n:ident, $e:ident ) => {
+        impl From<&[&str]> for $n {
+            fn from(v: &[&str]) -> Self {
+                Self(
+                    v.iter()
+                        .map(|row| row.chars().map($e::from).collect())
+                        .collect(),
+                )
+            }
+        }
+
+        grid_display!($n);
+    };
+}
+
+grid!(Grid, Tile);
+char_enum_grid_extras!(Grid, Tile);
+
+grid!(Grd, (Tile, Option<String>));

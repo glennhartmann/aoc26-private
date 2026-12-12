@@ -1,3 +1,5 @@
+use aoc26::char_enum;
+
 use std::{
     cmp::Ordering,
     collections::HashMap,
@@ -10,41 +12,25 @@ use aoclib_rs::{
     prep_io, printwriteln,
 };
 
-#[derive(Clone, Copy)]
-enum Waypoint {
-    Red = 0,
-    Orange = 1,
-    Yellow = 2,
-    Green = 3,
-    Blue = 4,
-    Violet = 5,
+char_enum!(
+    Waypoint,
+    (Red, 'r'),
+    (Orange, 'o'),
+    (Yellow, 'y'),
+    (Green, 'g'),
+    (Blue, 'b'),
+    (Violet, 'v')
+);
 
-    Count = 6,
-}
+const WAYPOINT_COUNT: i64 = 6;
 
 impl Waypoint {
     fn distance(&self, other: Self) -> i64 {
         let diff = (other as i64) - (*self as i64);
         if diff <= 0 {
-            diff + (Waypoint::Count as i64)
+            diff + WAYPOINT_COUNT
         } else {
             diff
-        }
-    }
-}
-
-impl TryFrom<char> for Waypoint {
-    type Error = &'static str;
-
-    fn try_from(value: char) -> Result<Self, Self::Error> {
-        match value {
-            'r' => Ok(Waypoint::Red),
-            'o' => Ok(Waypoint::Orange),
-            'y' => Ok(Waypoint::Yellow),
-            'g' => Ok(Waypoint::Green),
-            'b' => Ok(Waypoint::Blue),
-            'v' => Ok(Waypoint::Violet),
-            _ => Err("invalid waypoint"),
         }
     }
 }
@@ -61,7 +47,7 @@ fn part1<W: Write>(writer: &mut BufWriter<W>, program: &str) {
     let mut curr = Waypoint::Red;
     let mut dist: i64 = 0;
     for c in program.chars() {
-        let instr = Waypoint::try_from(c).unwrap();
+        let instr = Waypoint::from(c);
         dist += curr.distance(instr);
         curr = instr;
     }
