@@ -1,22 +1,10 @@
+use aoc26::char_enum;
+
 use std::io::{BufWriter, Write};
 
 use aoclib_rs::{point::Point2d, prep_io, printwriteln, vec};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Cell {
-    Empty,
-    Tree,
-}
-
-impl From<char> for Cell {
-    fn from(c: char) -> Self {
-        match c {
-            '.' => Cell::Empty,
-            '#' => Cell::Tree,
-            _ => panic!("invalid input: {}", c),
-        }
-    }
-}
+char_enum!(Cell, (Empty, '.'), (Tree, '#'));
 
 pub fn run(example: bool) {
     let mut contents = String::new();
