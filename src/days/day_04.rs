@@ -1,32 +1,19 @@
+use aoc26::char_enum;
+
 use std::io::{BufWriter, Write};
 
 use aoclib_rs::{prep_io, printwriteln};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Colour {
-    Unknown,
-    Red,
-    Orange,
-    Yellow,
-    Green,
-    Blue,
-    Violet,
-}
-
-impl From<char> for Colour {
-    fn from(value: char) -> Self {
-        match value {
-            '?' => Colour::Unknown,
-            'r' => Colour::Red,
-            'o' => Colour::Orange,
-            'y' => Colour::Yellow,
-            'g' => Colour::Green,
-            'b' => Colour::Blue,
-            'v' => Colour::Violet,
-            _ => panic!("invalid input"),
-        }
-    }
-}
+char_enum!(
+    Colour,
+    (Unknown, '?'),
+    (Red, 'r'),
+    (Orange, 'o'),
+    (Yellow, 'y'),
+    (Green, 'g'),
+    (Blue, 'b'),
+    (Violet, 'v')
+);
 
 #[derive(Debug, derive_more::Deref, derive_more::DerefMut)]
 struct Barcode(Vec<Colour>);
