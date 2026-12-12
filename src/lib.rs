@@ -7,7 +7,7 @@ macro_rules! char_enum {
         enum $n {
             $(
                 $i,
-            )*
+            )+
         }
 
         impl From<char> for $n {
@@ -15,7 +15,7 @@ macro_rules! char_enum {
                 match c {
                     $(
                         $v => Self::$i,
-                    )*
+                    )+
                     _ => panic!("invalid input"),
                 }
             }
@@ -26,7 +26,7 @@ macro_rules! char_enum {
                 match self {
                     $(
                         Self::$i => write!(f, "{}", $v)?,
-                    )*
+                    )+
                 }
                 Ok(())
             }
