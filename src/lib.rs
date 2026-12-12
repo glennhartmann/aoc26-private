@@ -99,8 +99,8 @@ macro_rules! grid_display {
 #[macro_export]
 macro_rules! char_enum_grid_extras {
     ( $n:ident, $e:ident ) => {
-        impl From<&[&str]> for $n {
-            fn from(v: &[&str]) -> Self {
+        impl From<&Vec<&str>> for $n {
+            fn from(v: &Vec<&str>) -> Self {
                 Self(
                     v.iter()
                         .map(|row| row.chars().map($e::from).collect())

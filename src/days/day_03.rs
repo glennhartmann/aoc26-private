@@ -1,4 +1,4 @@
-use aoc26::char_enum;
+use aoc26::{char_enum, char_enum_grid_extras, grid, grid_display};
 
 use std::io::{BufWriter, Write};
 
@@ -6,15 +6,14 @@ use aoclib_rs::{point::Point2d, prep_io, printwriteln, vec};
 
 char_enum!(Cell, (Empty, '.'), (Tree, '#'));
 
+grid!(Grid, Cell);
+char_enum_grid_extras!(Grid, Cell);
+
 pub fn run(example: bool) {
     let mut contents = String::new();
     let (mut writer, contents) = prep_io(&mut contents, 3, example).unwrap();
 
-    let grid: Vec<Vec<Cell>> = contents
-        .iter()
-        .map(|row| row.chars().map(Cell::from).collect())
-        .collect();
-
+    let grid = Grid::from(&contents);
     let mut trees = vec::build_sparse_2d_grid(&grid, |_, cell| *cell == Cell::Tree);
     trees.sort_by_key(|a| a.0.x());
 
