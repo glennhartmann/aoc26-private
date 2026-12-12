@@ -58,7 +58,7 @@ impl Region {
 
     fn get_dist_for_robot(&mut self, r: &Point2d<usize>) -> i64 {
         self.reset();
-        self.dijkstra((r.x(), r.y()), 0, (self[0].len(), self.len()));
+        self.dijkstra((r.x(), r.y()), 0, (self.width(), self.height()));
         for row in self.iter() {
             let mut it = row.iter();
             loop {
@@ -119,15 +119,15 @@ impl Dijkstrable for Region {
     }
 
     fn is_impossible(&self, p: Self::Point) -> bool {
-        self.0[p.1][p.0].0 == Tile::Crystal
+        self.at_usizes(p).0 == Tile::Crystal
     }
 
     fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
-        self.0[p.1][p.0].1
+        self.at_usizes(p).1
     }
 
     fn set_dist(&mut self, p: Self::Point, dist: Option<Self::Dist>) {
-        self.0[p.1][p.0].1 = dist;
+        self.at_usizes_mut(p).1 = dist;
     }
 }
 

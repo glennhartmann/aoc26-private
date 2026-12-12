@@ -1,3 +1,5 @@
+use aoclib_rs::point::Point2d;
+
 #[macro_export]
 macro_rules! char_enum {
     ( $n:ident, $( ($i:ident, $v:expr) ),+ ) => {
@@ -52,6 +54,26 @@ macro_rules! grid {
 
             fn at(&self, x: usize, y: usize) -> &$e {
                 &self[y][x]
+            }
+
+            fn at_point(&self, p: &Point2d<usize>) -> &$e {
+                self.at(p.x(), p.y())
+            }
+
+            fn at_usizes(&self, u: (usize, usize)) -> &$e {
+                self.at(u.0, u.1)
+            }
+
+            fn at_mut(&mut self, x: usize, y: usize) -> &mut $e {
+                &mut self[y][x]
+            }
+
+            fn at_point_mut(&mut self, p: &Point2d<usize>) -> &mut $e {
+                self.at_mut(p.x(), p.y())
+            }
+
+            fn at_usizes_mut(&mut self, u: (usize, usize)) -> &mut $e {
+                self.at_mut(u.0, u.1)
             }
 
             fn for_each<F>(self, f: &mut F)
