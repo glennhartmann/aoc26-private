@@ -1,5 +1,4 @@
-use aoclib_rs::point::Point2d;
-
+// This is probably more appropriate as a derive macro? But I don't know how to write those.
 #[macro_export]
 macro_rules! char_enum {
     ( $n:ident, $( ($i:ident, $v:expr) ),+ ) => {
@@ -34,8 +33,8 @@ macro_rules! char_enum {
     };
 }
 
-char_enum!(Tile, (A, 'c'), (B, 'd'));
-
+// The rest of these macros should probably be just regular generic code... I got carried away
+// learning how to do macros.
 #[macro_export]
 macro_rules! grid {
     ( $n:ident, $e:ty ) => {
@@ -134,8 +133,3 @@ macro_rules! char_enum_grid_extras {
         grid_display!($n);
     };
 }
-
-grid!(Grid, Tile);
-char_enum_grid_extras!(Grid, Tile);
-
-grid!(Grd, (Tile, Option<String>));
