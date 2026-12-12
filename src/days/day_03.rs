@@ -21,17 +21,13 @@ pub fn run(example: bool) {
     part2(&mut writer, &grid, &trees);
 }
 
-fn part1<W: Write>(
-    writer: &mut BufWriter<W>,
-    grid: &[Vec<Cell>],
-    trees: &[(Point2d<usize>, Cell)],
-) {
+fn part1<W: Write>(writer: &mut BufWriter<W>, grid: &Grid, trees: &[(Point2d<usize>, Cell)]) {
     do_part(writer, grid, trees, false /* rotations_allowed */);
 }
 
 fn do_part<W: Write>(
     writer: &mut BufWriter<W>,
-    grid: &[Vec<Cell>],
+    grid: &Grid,
     trees: &[(Point2d<usize>, Cell)],
     rotations_allowed: bool,
 ) {
@@ -44,7 +40,7 @@ fn do_part<W: Write>(
 }
 
 fn find_squares(
-    grid: &[Vec<Cell>],
+    grid: &Grid,
     trees: &[(Point2d<usize>, Cell)],
     i: usize,
     rotations_allowed: bool,
@@ -60,10 +56,10 @@ fn find_squares(
         if ((rotations_allowed && y > row) || (!rotations_allowed && y == row))
             && verify_square(
                 grid,
-                row as i32,
-                col as i32,
-                (x - col) as i32,
-                (y - row) as i32,
+                row as i64,
+                col as i64,
+                (x - col) as i64,
+                (y - row) as i64,
             )
         {
             squares += 1;
@@ -73,12 +69,12 @@ fn find_squares(
     squares
 }
 
-fn verify_square(grid: &[Vec<Cell>], row: i32, col: i32, dx: i32, dy: i32) -> bool {
+fn verify_square(grid: &Grid, row: i64, col: i64, dx: i64, dy: i64) -> bool {
     let bottom_left = (col - dy, row + dx);
     let bottom_right = (bottom_left.0 + dx, bottom_left.1 + dy);
 
-    let in_bounds_x = |x| x >= 0 && x < (grid[0].len() as i32);
-    let in_bounds_y = |y| y >= 0 && y < (grid.len() as i32);
+    let in_bounds_x = |x| x >= 0 && x < (grid.width() as i64);
+    let in_bounds_y = |y| y >= 0 && y < (grid.height() as i64);
 
     if !in_bounds_x(bottom_left.0)
         || !in_bounds_y(bottom_left.1)
@@ -88,14 +84,10 @@ fn verify_square(grid: &[Vec<Cell>], row: i32, col: i32, dx: i32, dy: i32) -> bo
         return false;
     }
 
-    grid[bottom_left.1 as usize][bottom_left.0 as usize] == Cell::Tree
-        && grid[bottom_right.1 as usize][bottom_right.0 as usize] == Cell::Tree
+    *grid.at(bottom_left.0 as usize, bottom_left.1 as usize) == Cell::Tree
+        && *grid.at(bottom_right.0 as usize, bottom_right.1 as usize) == Cell::Tree
 }
 
-fn part2<W: Write>(
-    writer: &mut BufWriter<W>,
-    grid: &[Vec<Cell>],
-    trees: &[(Point2d<usize>, Cell)],
-) {
+fn part2<W: Write>(writer: &mut BufWriter<W>, grid: &Grid, trees: &[(Point2d<usize>, Cell)]) {
     do_part(writer, grid, trees, true /* rotations_allowed */);
 }

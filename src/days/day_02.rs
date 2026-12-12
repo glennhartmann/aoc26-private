@@ -80,12 +80,12 @@ fn part2<W: Write>(writer: &mut BufWriter<W>, program: &str) {
     while !hist.is_empty() {
         let mut max: OptionMinMax<MaxWaypoint> = OptionMinMax::NONE;
         for c in hist.keys() {
-            let opt = Waypoint::try_from(*c).unwrap();
+            let opt = Waypoint::from(*c);
             max = max.max(MaxWaypoint(*c, curr.distance(opt)));
         }
 
         let max = max.unwrap();
-        curr = Waypoint::try_from(max.0).unwrap();
+        curr = Waypoint::from(max.0);
         dist += max.1;
 
         decrement_and_remove_at_0(&mut hist, &max.0).unwrap();
