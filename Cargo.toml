@@ -4,6 +4,8 @@ version = "0.0.1"
 edition = "2024"
 
 [dependencies]
+char_enum_derive = { path = "char_enum_derive" }
+
 aoclib-rs = { git = "https://github.com/glennhartmann/aoclib-rs.git", tag = "v0.0.20" }
 
 clap = { version = "4.6.9", features = ["derive"] }

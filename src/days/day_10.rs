@@ -1,4 +1,6 @@
-use aoc26::{Grid, char_enum};
+use aoc26::{char_enum, Grid};
+
+use char_enum_derive::CharEnum;
 
 use std::{
     fmt,
@@ -12,6 +14,13 @@ use aoclib_rs::{
     point::Point2d,
     prep_io, printwriteln,
 };
+
+#[derive(CharEnum)]
+enum Test {
+    A,
+    B,
+    C,
+}
 
 char_enum!(
     Tile,
