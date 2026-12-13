@@ -24,6 +24,7 @@
         aoc26-shell = pkgs.mkShell {
           inputsFrom = [ aoc26 ];
           packages = with pkgs; [
+            cargo-expand
             clippy
             rustfmt
           ];

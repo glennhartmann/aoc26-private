@@ -1,4 +1,16 @@
+use char_enum_derive::CharEnum;
+
 use aoclib_rs::prep_io;
+
+#[derive(CharEnum)]
+enum Test {
+    A,
+    B,
+    C,
+}
+
+#[derive(CharEnum)]
+struct Abc {}
 
 pub fn run(example: bool) {
     let mut contents = String::new();
