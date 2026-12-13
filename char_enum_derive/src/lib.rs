@@ -11,7 +11,7 @@ fn error(span: &Span, message: impl fmt::Display) -> TokenStream {
 
 macro_rules! error {
     ( $s:expr, $m:expr ) => {
-        return Err(error($s, $m));
+        return Err(error($s, $m))
     };
 }
 
@@ -29,12 +29,13 @@ pub fn char_enum_derive(input: TokenStream) -> TokenStream {
 }
 
 fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
+    const NON_ENUM_ERROR: &str = "#[derive(CharEnum)] can only be used on enums.";
+
     let enum_name = &ast.ident;
-    let Data::Enum(enm) = &ast.data else {
-        error!(
-            &enum_name.span(),
-            "#[derive(CharEnum)] can only be used on enums."
-        );
+    let enm = match &ast.data {
+        Data::Enum(enm) => enm,
+        Data::Union(u) => error!(&u.union_token.span, NON_ENUM_ERROR),
+        Data::Struct(s) => error!(&s.struct_token.span, NON_ENUM_ERROR),
     };
     let r = variants(&enm.variants)?;
 
