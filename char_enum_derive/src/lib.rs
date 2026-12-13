@@ -1,4 +1,8 @@
+use std::fmt;
+
 use proc_macro::TokenStream;
+
+use proc_macro2::Span;
 
 use syn::{Data, DeriveInput, Error};
 
@@ -15,17 +19,20 @@ pub fn char_enum_derive(input: TokenStream) -> TokenStream {
 }
 
 fn impl_char_enum(ast: &DeriveInput) -> TokenStream {
+    panic!("{:?}", ast);
     let name = &ast.ident;
     let Data::Enum(enm) = &ast.data else {
-        return Error::new(
-            name.span(),
-            "#derive[(CharEnum)] can only be used on enums.",
-        )
-        .into_compile_error()
-        .into();
+        return error(
+            &name.span(),
+            "#[derive(CharEnum)] can only be used on enums.",
+        );
     };
     let generated = quote! {
         enum Test2{}
     };
     generated.into()
+}
+
+fn error(span: &Span, message: impl fmt::Display) -> TokenStream {
+    Error::new(*span, message).into_compile_error().into()
 }
