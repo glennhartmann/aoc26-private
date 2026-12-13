@@ -19,7 +19,10 @@ macro_rules! error {
 pub fn char_enum_derive(input: TokenStream) -> TokenStream {
     // Construct a representation of Rust code as a syntax tree
     // that we can manipulate.
-    let ast = syn::parse(input).unwrap(); // TODO: unwrap
+    let ast = match syn::parse(input) {
+        Ok(ast) => ast,
+        Err(e) => return e.into_compile_error().into(),
+    };
 
     // Build the trait implementation.
     match impl_char_enum(&ast) {
