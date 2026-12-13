@@ -4,11 +4,11 @@ use proc_macro::TokenStream;
 
 use proc_macro2::Span;
 
-use syn::{Data, DeriveInput, Error};
+use syn::{punctuated::Punctuated, token::Comma, Data, DeriveInput, Error, Variant};
 
 use quote::quote;
 
-#[proc_macro_derive(CharEnum)]
+#[proc_macro_derive(CharEnum, attributes(char))]
 pub fn char_enum_derive(input: TokenStream) -> TokenStream {
     // Construct a representation of Rust code as a syntax tree
     // that we can manipulate.
@@ -18,19 +18,30 @@ pub fn char_enum_derive(input: TokenStream) -> TokenStream {
     impl_char_enum(&ast)
 }
 
+macro_rules! error {
+    ( $s:expr, $m:expr ) => {
+        return error($s, $m);
+    };
+}
+
 fn impl_char_enum(ast: &DeriveInput) -> TokenStream {
-    panic!("{:?}", ast);
-    let name = &ast.ident;
+    let enum_name = &ast.ident;
     let Data::Enum(enm) = &ast.data else {
-        return error(
-            &name.span(),
-            "#[derive(CharEnum)] can only be used on enums.",
+        error!(
+            &enum_name.span(),
+            "#[derive(CharEnum)] can only be used on enums."
         );
     };
+    variants(&enm.variants);
+
     let generated = quote! {
         enum Test2{}
     };
     generated.into()
+}
+
+fn variants(v: &Punctuated<Variant, Comma>) {
+    panic!("{:?}", v);
 }
 
 fn error(span: &Span, message: impl fmt::Display) -> TokenStream {

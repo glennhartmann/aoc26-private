@@ -4,6 +4,7 @@ use aoclib_rs::prep_io;
 
 #[derive(CharEnum)]
 enum Test {
+    #[char('a')]
     A,
     B,
     C,
