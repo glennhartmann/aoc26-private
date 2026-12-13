@@ -1,12 +1,9 @@
 use std::fmt;
 
 use proc_macro::TokenStream;
-
 use proc_macro2::Span;
-
-use syn::{punctuated::Punctuated, token::Comma, Attribute, Data, DeriveInput, Ident, Variant};
-
 use quote::quote;
+use syn::{punctuated::Punctuated, token::Comma, Attribute, Data, DeriveInput, Ident, Variant};
 
 macro_rules! unwrap {
     ( $e:ident ) => {
@@ -37,7 +34,7 @@ macro_rules! werror {
 pub fn char_enum_derive(input: TokenStream) -> TokenStream {
     // Construct a representation of Rust code as a syntax tree
     // that we can manipulate.
-    let ast = syn::parse(input).unwrap();
+    let ast = syn::parse(input).unwrap(); // TODO: unwrap
 
     // Build the trait implementation.
     impl_char_enum(&ast)
@@ -73,6 +70,6 @@ fn variant(v: &Variant) -> Result<char, TokenStream> {
 }
 
 fn variant_attrs(a: &Vec<Attribute>, i: &Ident) -> Result<char, TokenStream> {
-    werror!(&i.span(), "");
     panic!("{:?}", a);
+    werror!(&i.span(), "");
 }

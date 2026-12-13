@@ -6,6 +6,8 @@ use aoclib_rs::prep_io;
 enum Test {
     #[char('a')]
     A,
+    #[char('b')]
+    #[char('c')]
     B,
     C,
 }
