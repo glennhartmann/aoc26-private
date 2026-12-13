@@ -37,15 +37,17 @@ macro_rules! char_enum {
     };
 }
 
-// The rest of these macros should probably be just regular generic code... I got carried away
-// learning how to do macros.
 #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
 pub struct Grid<T>(pub Vec<Vec<T>>);
 
 #[allow(dead_code)]
 impl<T> Grid<T> {
     pub fn width(&self) -> usize {
-        if self.is_empty() { 0 } else { self[0].len() }
+        if self.is_empty() {
+            0
+        } else {
+            self[0].len()
+        }
     }
 
     pub fn height(&self) -> usize {
