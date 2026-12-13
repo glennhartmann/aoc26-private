@@ -4,9 +4,18 @@ use proc_macro::TokenStream;
 
 use proc_macro2::Span;
 
-use syn::{punctuated::Punctuated, token::Comma, Attribute, Data, DeriveInput, Variant};
+use syn::{punctuated::Punctuated, token::Comma, Attribute, Data, DeriveInput, Ident, Variant};
 
 use quote::quote;
+
+macro_rules! unwrap {
+    ( $e:ident ) => {
+        let $e = match $e {
+            Ok(o) => o,
+            Err(e) => return e,
+        };
+    };
+}
 
 fn error(span: &Span, message: impl fmt::Display) -> TokenStream {
     syn::Error::new(*span, message).into_compile_error().into()
@@ -15,6 +24,12 @@ fn error(span: &Span, message: impl fmt::Display) -> TokenStream {
 macro_rules! error {
     ( $s:expr, $m:expr ) => {
         return error($s, $m);
+    };
+}
+
+macro_rules! werror {
+    ( $s:expr, $m:expr ) => {
+        return Err(error($s, $m));
     };
 }
 
@@ -36,7 +51,8 @@ fn impl_char_enum(ast: &DeriveInput) -> TokenStream {
             "#[derive(CharEnum)] can only be used on enums."
         );
     };
-    variants(&enm.variants);
+    let r = variants(&enm.variants);
+    unwrap!(r);
 
     let generated = quote! {
         enum Test2{}
@@ -44,15 +60,19 @@ fn impl_char_enum(ast: &DeriveInput) -> TokenStream {
     generated.into()
 }
 
-fn variants(v: &Punctuated<Variant, Comma>) {
-    v.iter().for_each(|v| variant(v));
+fn variants(v: &Punctuated<Variant, Comma>) -> Result<(), TokenStream> {
+    for v in v.iter() {
+        variant(v)?;
+    }
+    Ok(())
 }
 
-fn variant(v: &Variant) {
-    variant_attrs(&v.attrs).unwrap();
+fn variant(v: &Variant) -> Result<char, TokenStream> {
+    let c = variant_attrs(&v.attrs, &v.ident)?;
     panic!("{:?}", v);
 }
 
-fn variant_attrs(a: &Vec<Attribute>) -> Result<char, ()> {
+fn variant_attrs(a: &Vec<Attribute>, i: &Ident) -> Result<char, TokenStream> {
+    werror!(&i.span(), "");
     panic!("{:?}", a);
 }
