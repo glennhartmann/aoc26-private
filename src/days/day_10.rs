@@ -1,4 +1,6 @@
-use aoc26::{Grid, char_enum};
+use aoc26::Grid;
+
+use char_enum_derive::CharEnum;
 
 use std::{
     fmt,
@@ -13,13 +15,20 @@ use aoclib_rs::{
     prep_io, printwriteln,
 };
 
-char_enum!(
-    Tile,
-    (Path, '.'),
-    (Crystal, '#'),
-    (Robot, '@'),
-    (Shelter, 'S')
-);
+#[derive(Clone, Copy, Debug, Eq, PartialEq, CharEnum)]
+enum Tile {
+    #[char('.')]
+    Path,
+
+    #[char('#')]
+    Crystal,
+
+    #[char('@')]
+    Robot,
+
+    #[char('S')]
+    Shelter,
+}
 
 #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
 struct Region(Grid<(Tile, Option<i64>)>);
