@@ -103,6 +103,7 @@ fn variant(v: &Variant) -> Result<ParsedVariant, TokenStream> {
 }
 
 fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
+    // TODO: make sure there's exactly 1 'char' attr
     let char_attrib = None;
     for attrib in attribs {
         let meta = attrib_meta(attrib.meta)?;
