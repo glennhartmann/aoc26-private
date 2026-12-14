@@ -203,14 +203,12 @@ fn meta_path(path: &Path) -> (bool, Ident) {
         panic!("attribute has no idents");
     };
 
-    if last_ident.to_string() == ATTRIBUTE_STR
-        || path.leading_colon.is_none()
-        || path.segments.len() == 1
-    {
-        (true, last_ident)
-    } else {
-        (false, last_ident)
-    }
+    (
+        last_ident.to_string() == ATTRIBUTE_STR
+            && path.leading_colon.is_none()
+            && path.segments.len() == 1,
+        last_ident,
+    )
 }
 
 fn meta_non_list(path: &Path) -> Result<(), TokenStream> {
