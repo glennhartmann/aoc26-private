@@ -1,6 +1,10 @@
-use std::fmt;
+use std::{fmt, iter, ops};
 
-use aoclib_rs::point::Point2d;
+use aoclib_rs::{
+    dijkstra::{Dijkstrable, PqElement},
+    dir::{Dir4, Direction},
+    point::Point2d,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
 pub struct Grid<T>(pub Vec<Vec<T>>);
@@ -8,7 +12,11 @@ pub struct Grid<T>(pub Vec<Vec<T>>);
 #[allow(dead_code)]
 impl<T> Grid<T> {
     pub fn width(&self) -> usize {
-        if self.is_empty() { 0 } else { self[0].len() }
+        if self.is_empty() {
+            0
+        } else {
+            self[0].len()
+        }
     }
 
     pub fn height(&self) -> usize {
@@ -93,5 +101,104 @@ where
                 .map(|row| row.chars().map(T::from).collect())
                 .collect(),
         )
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct DijkstrableItem<T, I>
+where
+    I: Ord + Copy + ops::Add<Output = I>,
+{
+    item: T,
+    dist: Option<I>,
+}
+
+impl<T, I> fmt::Display for DijkstrableItem<T, I>
+where
+    T: fmt::Display,
+    I: Ord + Copy + ops::Add<Output = I>,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.item.fmt(f)
+    }
+}
+
+impl<T, I> From<char> for DijkstrableItem<T, I>
+where
+    T: From<char>,
+    I: Ord + Copy + ops::Add<Output = I>,
+{
+    fn from(c: char) -> Self {
+        Self {
+            item: T::from(c),
+            dist: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
+pub struct DijkstrableGrid<T, I>(pub Grid<DijkstrableItem<T, I>>)
+where
+    I: Ord + Copy + ops::Add<Output = I>;
+
+impl<T, I> Dijkstrable for DijkstrableGrid<T, I>
+where
+    I: Ord + Copy + ops::Add<Output = I>,
+{
+    type Point = (usize, usize);
+    type Bounds = (usize, usize);
+    type Dist = I;
+    type PQE = PqElement<(usize, usize), I>;
+
+    fn neighbours(
+        &self,
+        p: Self::Point,
+        b: Self::Bounds,
+    ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
+        iter::zip(Dir4::iter_valid_usizes_deltas(p, b), iter::repeat(1))
+    }
+
+    fn is_impossible(&self, p: Self::Point) -> bool {
+        self.at_usizes(p).item == Tile::Crystal
+    }
+
+    fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
+        self.at_usizes(p).dist
+    }
+
+    fn set_dist(&mut self, p: Self::Point, dist: Option<Self::Dist>) {
+        self.at_usizes_mut(p).dist = dist;
+    }
+}
+
+impl<T, I> fmt::Display for DijkstrableGrid<T, I>
+where
+    T: fmt::Display,
+    I: Ord + Copy + ops::Add<Output = I>,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (i, row) in self.iter().enumerate() {
+            if i > 0 {
+                writeln!(f)?;
+            }
+            for tile in row {
+                write!(f, "{}", tile)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl<T, I> From<&Vec<&str>> for DijkstrableGrid<T, I>
+where
+    T: From<char>,
+    I: Ord + Copy + ops::Add<Output = I>,
+{
+    fn from(v: &Vec<&str>) -> Self {
+        Self(Grid(
+            v.iter()
+                .map(|row| row.chars().map(DijkstrableItem::from).collect())
+                .collect(),
+        ))
     }
 }
