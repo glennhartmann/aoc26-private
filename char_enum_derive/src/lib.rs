@@ -1,7 +1,7 @@
 use std::{fmt, sync::LazyLock};
 
 use proc_macro::TokenStream;
-use proc_macro2::{Literal, Span};
+use proc_macro2::{Literal, Span, TokenTree};
 use quote::quote;
 use syn::{
     punctuated::Punctuated, token::Comma, AttrStyle, Attribute, Data, DeriveInput, Ident, Meta,
@@ -53,7 +53,7 @@ fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
         error!(
             &enum_name.span(),
             format!(
-                "length mismatch between variant idents and {} attrib literals",
+                "length mismatch between variant idents and '{}' attrib literals",
                 ATTRIBUTE_STR
             )
         );
@@ -118,31 +118,55 @@ fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
     Ok(())
 }
 
-fn attrib_meta(meta: Meta) -> Result<(), TokenStream> {
+fn attrib_meta(meta: Meta) -> Result<Option<Literal>, TokenStream> {
     match meta {
         Meta::List(list) => Ok(meta_list(list)?),
-        Meta::Path(path) => Ok(meta_non_list(path)?),
-        Meta::NameValue(name_value) => Ok(meta_non_list(name_value.path)?),
+        Meta::Path(path) => {
+            meta_non_list(path)?;
+            Ok(None)
+        }
+        Meta::NameValue(name_value) => {
+            meta_non_list(name_value.path)?;
+            Ok(None)
+        }
     }
 }
 
-fn meta_list(list: MetaList) -> Result<(), TokenStream> {
+fn meta_list(list: MetaList) -> Result<Option<Literal>, TokenStream> {
     let (is_char_attrib, last_ident) = meta_path(list.path);
 
+    if !is_char_attrib {
+        return Ok(None);
+    }
+
     let mut token_count = 0;
+    let mut literal = None;
     for token in list.tokens {
-        //
+        token_count += 1;
+
+        match token {
+            TokenTree::Literal(lit) => literal = Some(lit), // TODO: check it's a char
+            _ => error!(
+                &last_ident.span(),
+                format!(
+                    "argument to the '{}' attribute must be a literal",
+                    ATTRIBUTE_STR
+                )
+            ),
+        }
     }
 
     if token_count != 1 {
         error!(
             &last_ident.span(),
             format!(
-                "expected exactly 1 token in {} attribute meta list",
+                "expected exactly 1 token in '{}' attribute meta list",
                 ATTRIBUTE_STR
             )
         );
     }
+
+    Ok(Some(literal.unwrap()))
 }
 
 fn meta_path(path: Path) -> (bool, Ident) {
