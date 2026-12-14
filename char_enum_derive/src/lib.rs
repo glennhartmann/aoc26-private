@@ -99,7 +99,7 @@ fn variant(v: &Variant) -> Result<ParsedVariant, TokenStream> {
 fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
     let char_attrib = None;
     for attrib in attribs {
-        let meta = attrib_meta(attrib.meta);
+        let meta = attrib_meta(attrib.meta)?;
         if attrib.style != AttrStyle::Outer {
             // TODO: continue if not 'char' else error
         }
@@ -109,11 +109,11 @@ fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
     //Ok('a')
 }
 
-fn attrib_meta(meta: Meta) {
+fn attrib_meta(meta: Meta) -> Result<(), TokenStream> {
     match meta {
         Meta::List(list) => meta_list(list),
-        Meta::Path(path) => meta_non_list(path),
-        Meta::NameValue(name_value) => meta_non_list(name_value.path),
+        Meta::Path(path) => meta_non_list(path)?,
+        Meta::NameValue(name_value) => meta_non_list(name_value.path)?,
     }
 }
 
@@ -123,7 +123,7 @@ fn meta_path(path: Path) -> (String, Ident) {
     path.to_string()
 }
 
-fn meta_non_list(path: Path) {
+fn meta_non_list(path: Path) -> Result<(), TokenStream> {
     static NON_LIST_ERROR: LazyLock<String> = LazyLock::new(|| {
         format!(
             "Attribute '{}' must be 'list' type (eg. \"#[{}('a')]\")",
@@ -133,6 +133,8 @@ fn meta_non_list(path: Path) {
 
     let (path_str, last_ident) = meta_path(path);
     if path_str == ATTRIBUTE_STR {
-        error!(&last_ident.span(), *NON_LIST_ERROR)
-    } // TODO: else
+        error!(&last_ident.span(), &*NON_LIST_ERROR)
+    } else {
+        Ok(())
+    }
 }
