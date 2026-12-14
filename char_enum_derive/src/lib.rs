@@ -1,4 +1,4 @@
-use std::fmt;
+use std::{fmt, sync::LazyLock};
 
 use proc_macro::TokenStream;
 use proc_macro2::{Literal, Span};
@@ -17,6 +17,8 @@ macro_rules! error {
         return Err(error($s, $m))
     };
 }
+
+const ATTRIBUTE_STR: &str = "char";
 
 #[proc_macro_derive(CharEnum, attributes(char))]
 pub fn char_enum_derive(input: TokenStream) -> TokenStream {
@@ -110,11 +112,27 @@ fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
 fn attrib_meta(meta: Meta) {
     match meta {
         Meta::List(list) => meta_list(list),
-        Meta::Path(path) => if meta_path(path) == "char" {},
-        Meta::NameValue(name_value) => if meta_path(name_value.path) == "char" {},
+        Meta::Path(path) => meta_non_list(path),
+        Meta::NameValue(name_value) => meta_non_list(name_value.path),
     }
 }
 
 fn meta_list(list: MetaList) {}
 
-fn meta_path(path: Path) {}
+fn meta_path(path: Path) -> (String, Ident) {
+    path.to_string()
+}
+
+fn meta_non_list(path: Path) {
+    static NON_LIST_ERROR: LazyLock<String> = LazyLock::new(|| {
+        format!(
+            "Attribute '{}' must be 'list' type (eg. \"#[{}('a')]\")",
+            ATTRIBUTE_STR, ATTRIBUTE_STR
+        )
+    });
+
+    let (path_str, last_ident) = meta_path(path);
+    if path_str == ATTRIBUTE_STR {
+        error!(&last_ident.span(), *NON_LIST_ERROR)
+    } // TODO: else
+}
