@@ -104,9 +104,12 @@ fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
             // TODO: continue if not 'char' else error
         }
     }
-    panic!("{:?}", attribs);
-    //error!(&i.span(), "");
-    //Ok('a')
+
+    if char_attrib.is_none() {
+        //error!();
+    }
+
+    Ok(())
 }
 
 fn attrib_meta(meta: Meta) -> Result<(), TokenStream> {
@@ -117,10 +120,30 @@ fn attrib_meta(meta: Meta) -> Result<(), TokenStream> {
     }
 }
 
-fn meta_list(list: MetaList) {}
+fn meta_list(list: MetaList) {
+    let (is_char_attrib, last_ident) = meta_path(list.path);
+}
 
-fn meta_path(path: Path) -> (String, Ident) {
-    path.to_string()
+fn meta_path(path: Path) -> (bool, Ident) {
+    let mut last_ident = None;
+    for (i, seg) in path.segments.iter().enumerate() {
+        if i == path.segments.len() - 1 {
+            last_ident = Some(seg.ident.clone());
+        }
+    }
+
+    let Some(last_ident) = last_ident else {
+        panic!("attribute has no idents");
+    };
+
+    if last_ident.to_string() == ATTRIBUTE_STR
+        || path.leading_colon.is_none()
+        || path.segments.len() == 1
+    {
+        (true, last_ident)
+    } else {
+        (false, last_ident)
+    }
 }
 
 fn meta_non_list(path: Path) -> Result<(), TokenStream> {
@@ -131,8 +154,8 @@ fn meta_non_list(path: Path) -> Result<(), TokenStream> {
         )
     });
 
-    let (path_str, last_ident) = meta_path(path);
-    if path_str == ATTRIBUTE_STR {
+    let (is_char_attrib, last_ident) = meta_path(path);
+    if is_char_attrib {
         error!(&last_ident.span(), &*NON_LIST_ERROR)
     } else {
         Ok(())
