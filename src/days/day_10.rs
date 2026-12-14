@@ -1,4 +1,4 @@
-use aoc26::{char_enum, Grid};
+use aoc26::{Grid, char_enum};
 
 use std::{
     fmt,
