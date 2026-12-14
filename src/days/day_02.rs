@@ -1,4 +1,4 @@
-use aoc26::char_enum;
+use char_enum_derive::CharEnum;
 
 use std::{
     cmp::Ordering,
@@ -12,15 +12,26 @@ use aoclib_rs::{
     prep_io, printwriteln,
 };
 
-char_enum!(
-    Waypoint,
-    (Red, 'r'),
-    (Orange, 'o'),
-    (Yellow, 'y'),
-    (Green, 'g'),
-    (Blue, 'b'),
-    (Violet, 'v')
-);
+#[derive(Clone, Copy, Debug, Eq, PartialEq, CharEnum)]
+enum Waypoint {
+    #[char('r')]
+    Red,
+
+    #[char('o')]
+    Orange,
+
+    #[char('y')]
+    Yellow,
+
+    #[char('g')]
+    Green,
+
+    #[char('b')]
+    Blue,
+
+    #[char('v')]
+    Violet,
+}
 
 const WAYPOINT_COUNT: i64 = 6;
 

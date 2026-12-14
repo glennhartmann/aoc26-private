@@ -1,10 +1,19 @@
-use aoc26::{Grid, char_enum};
+use aoc26::Grid;
+
+use char_enum_derive::CharEnum;
 
 use std::io::{BufWriter, Write};
 
 use aoclib_rs::{point::Point2d, prep_io, printwriteln, vec};
 
-char_enum!(Cell, (Empty, '.'), (Tree, '#'));
+#[derive(Clone, Copy, Debug, Eq, PartialEq, CharEnum)]
+enum Cell {
+    #[char('.')]
+    Empty,
+
+    #[char('#')]
+    Tree,
+}
 
 pub fn run(example: bool) {
     let mut contents = String::new();
