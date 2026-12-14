@@ -50,7 +50,13 @@ fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
     };
     let ParsedVariants(idents, literals) = variants(&enm.variants)?;
     if idents.len() != literals.len() {
-        // error
+        error!(
+            &enum_name.span(),
+            format!(
+                "length mismatch between variant idents and {} attrib literals",
+                ATTRIBUTE_STR
+            )
+        );
     }
     if idents.is_empty() {
         return Ok(TokenStream::new());
@@ -114,14 +120,29 @@ fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
 
 fn attrib_meta(meta: Meta) -> Result<(), TokenStream> {
     match meta {
-        Meta::List(list) => meta_list(list),
-        Meta::Path(path) => meta_non_list(path)?,
-        Meta::NameValue(name_value) => meta_non_list(name_value.path)?,
+        Meta::List(list) => Ok(meta_list(list)?),
+        Meta::Path(path) => Ok(meta_non_list(path)?),
+        Meta::NameValue(name_value) => Ok(meta_non_list(name_value.path)?),
     }
 }
 
-fn meta_list(list: MetaList) {
+fn meta_list(list: MetaList) -> Result<(), TokenStream> {
     let (is_char_attrib, last_ident) = meta_path(list.path);
+
+    let mut token_count = 0;
+    for token in list.tokens {
+        //
+    }
+
+    if token_count != 1 {
+        error!(
+            &last_ident.span(),
+            format!(
+                "expected exactly 1 token in {} attribute meta list",
+                ATTRIBUTE_STR
+            )
+        );
+    }
 }
 
 fn meta_path(path: Path) -> (bool, Ident) {
