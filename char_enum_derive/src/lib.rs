@@ -171,7 +171,7 @@ fn meta_list(list: &MetaList) -> Result<Option<Literal>, TokenStream> {
             _ => error!(
                 &last_ident.span(),
                 format!(
-                    "argument to the '{}' attribute must be a literal",
+                    "argument to the '{}' attribute must be a single literal",
                     ATTRIBUTE_STR
                 )
             ),
