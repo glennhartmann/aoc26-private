@@ -13,8 +13,8 @@ enum Test {
 }
 
 #[derive(CharEnum)]
+enum R {}
 enum F {
-    #[char('a' 'b')]
     Tile,
     Upper,
     Down,
