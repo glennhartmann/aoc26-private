@@ -4,8 +4,8 @@ use proc_macro::TokenStream;
 use proc_macro2::{Literal, Span, TokenTree};
 use quote::quote;
 use syn::{
-    punctuated::Punctuated, token::Comma, AttrStyle, Attribute, Data, DeriveInput, Ident, Meta,
-    MetaList, Path, Variant,
+    AttrStyle, Attribute, Data, DeriveInput, Ident, Meta, MetaList, Path, Variant,
+    punctuated::Punctuated, token::Comma,
 };
 
 fn error(span: &Span, message: impl fmt::Display) -> TokenStream {
@@ -97,7 +97,7 @@ fn variants(v: &Punctuated<Variant, Comma>) -> Result<ParsedVariants, TokenStrea
 }
 
 fn variant(v: &Variant) -> Result<ParsedVariant, TokenStream> {
-    Ok(ParsedVariant(v.ident.clone(), variant_attrs(&v.attrs, &v)?))
+    Ok(ParsedVariant(v.ident.clone(), variant_attrs(&v.attrs, v)?))
 }
 
 fn variant_attrs(attribs: &Vec<Attribute>, parent: &Variant) -> Result<Literal, TokenStream> {
@@ -206,9 +206,7 @@ fn meta_path(path: &Path) -> (bool, Ident) {
     };
 
     (
-        last_ident.to_string() == ATTRIBUTE_STR
-            && path.leading_colon.is_none()
-            && path.segments.len() == 1,
+        last_ident == ATTRIBUTE_STR && path.leading_colon.is_none() && path.segments.len() == 1,
         last_ident,
     )
 }
