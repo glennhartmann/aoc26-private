@@ -108,7 +108,7 @@ fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
     for attrib in attribs {
         let meta = attrib_meta(attrib.meta)?;
         if attrib.style != AttrStyle::Outer {
-            // TODO: continue if not 'char' else error
+            // TODO: continue if not 'char' else error? or just continue regardless??
         }
     }
 
