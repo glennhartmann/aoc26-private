@@ -31,16 +31,8 @@ pub fn char_enum_derive(input: TokenStream) -> TokenStream {
     }
 }
 
-// TODO: more_derived?
-struct ParsedInput(Vec<(Ident, Char)>);
-
-struct Char(String);
-
-impl ToTokens for Char {
-    fn to_tokens(&self, tokens: &mut proc_macro2::TokenStream) {
-        tokens.extend(vec![Literal::character(self.0.chars().next().unwrap())]);
-    }
-}
+struct ParsedVariants(Vec<Ident>, Vec<Literal>);
+struct ParsedVariant(Ident, Literal);
 
 fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
     const NON_ENUM_ERROR: &str = "#[derive(CharEnum)] can only be used on enums.";
@@ -51,26 +43,20 @@ fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
         Data::Union(u) => error!(&u.union_token.span, NON_ENUM_ERROR),
         Data::Struct(s) => error!(&s.struct_token.span, NON_ENUM_ERROR),
     };
-    let r = variants(&enm.variants)?;
-
-    let r = vec![("Tile", "t"), ("Upper", "u"), ("Down", "d")];
-    let r = vec![
-        Ident::new("Tile", Span::call_site()),
-        Ident::new("Upper", Span::call_site()),
-        Ident::new("Down", Span::call_site()),
-    ];
-    let s = vec![
-        Char("a".to_string()),
-        Char("b".to_string()),
-        Char("c".to_string()),
-    ];
+    let ParsedVariants(idents, literals) = variants(&enm.variants)?;
+    if idents.len() != literals.len() {
+        // error
+    }
+    if idents.is_empty() {
+        return Ok(TokenStream::new());
+    }
 
     let generated = quote! {
         impl From<char> for #enum_name {
             fn from(c: char) -> Self {
                 match c {
                     #(
-                        #s => Self::#r,
+                        #literals => Self::#idents,
                     )*
                     _ => panic!("invalid input"),
                 }
@@ -81,7 +67,7 @@ fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 match self {
                     #(
-                        Self::#r => write!(f, "{}", #s)?,
+                        Self::#idents => write!(f, "{}", #literals)?,
                     )*
                 }
                 Ok(())
@@ -91,20 +77,24 @@ fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
     Ok(generated.into())
 }
 
-fn variants(v: &Punctuated<Variant, Comma>) -> Result<ParsedInput, TokenStream> {
+fn variants(v: &Punctuated<Variant, Comma>) -> Result<ParsedVariants, TokenStream> {
+    let (mut idents, mut literals) = (Vec::new(), Vec::new());
     for v in v.iter() {
-        variant(v)?;
+        let ParsedVariant(ident, literal) = variant(v)?;
+        idents.push(ident);
+        literals.push(literal);
     }
-    Ok(ParsedInput(Vec::new()))
+    Ok(ParsedVariants(idents, literals))
 }
 
-fn variant(v: &Variant) -> Result<char, TokenStream> {
-    let c = variant_attrs(&v.attrs, &v.ident)?;
-    Ok('a')
-    //panic!("{:?}", v);
+fn variant(v: &Variant) -> Result<ParsedVariant, TokenStream> {
+    Ok(ParsedVariant(
+        v.ident.clone(),
+        variant_attrs(&v.attrs, &v.ident)?,
+    ))
 }
 
-fn variant_attrs(a: &Vec<Attribute>, i: &Ident) -> Result<char, TokenStream> {
+fn variant_attrs(a: &Vec<Attribute>, i: &Ident) -> Result<Literal, TokenStream> {
     //panic!("{:?}", a);
     //error!(&i.span(), "");
     Ok('a')
