@@ -9,7 +9,6 @@ enum Test {
     #[char('b')]
     B,
     #[char('b')]
-    #[unrelated]
     C,
 }
 

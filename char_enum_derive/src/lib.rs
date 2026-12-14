@@ -18,6 +18,7 @@ macro_rules! error {
     };
 }
 
+const DERIVE_STR: &str = "CharEnum";
 const ATTRIBUTE_STR: &str = "char";
 
 #[proc_macro_derive(CharEnum, attributes(char))]
@@ -36,13 +37,14 @@ struct ParsedVariants(Vec<Ident>, Vec<Literal>);
 struct ParsedVariant(Ident, Literal);
 
 fn impl_char_enum(ast: &DeriveInput) -> Result<TokenStream, TokenStream> {
-    const NON_ENUM_ERROR: &str = "#[derive(CharEnum)] can only be used on enums.";
+    static NON_ENUM_ERROR: LazyLock<String> =
+        LazyLock::new(|| format!("#[derive({})] can only be used on enums.", DERIVE_STR));
 
     let enum_name = &ast.ident;
     let enm = match &ast.data {
         Data::Enum(enm) => enm,
-        Data::Union(u) => error!(&u.union_token.span, NON_ENUM_ERROR),
-        Data::Struct(s) => error!(&s.struct_token.span, NON_ENUM_ERROR),
+        Data::Union(u) => error!(&u.union_token.span, &*NON_ENUM_ERROR),
+        Data::Struct(s) => error!(&s.struct_token.span, &*NON_ENUM_ERROR),
     };
     let ParsedVariants(idents, literals) = variants(&enm.variants)?;
     if idents.len() != literals.len() {
