@@ -2,17 +2,17 @@ use char_enum_derive::CharEnum;
 
 use aoclib_rs::prep_io;
 
-//#[derive(CharEnum)]
+#[derive(CharEnum)]
 enum Test {
-    //#[char('a')]
+    #[char('a')]
     A,
-    //#[char('b')]
-    //#[char('c')]
+    #[char('b')]
+    #[char('c')]
     B,
     C,
 }
 
-#[derive(CharEnum)]
+//#[derive(CharEnum)]
 enum F {
     Tile,
     Upper,

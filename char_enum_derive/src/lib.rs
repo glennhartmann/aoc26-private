@@ -2,8 +2,11 @@ use std::fmt;
 
 use proc_macro::TokenStream;
 use proc_macro2::{Literal, Span};
-use quote::{quote, ToTokens};
-use syn::{punctuated::Punctuated, token::Comma, Attribute, Data, DeriveInput, Ident, Variant};
+use quote::quote;
+use syn::{
+    punctuated::Punctuated, token::Comma, AttrStyle, Attribute, Data, DeriveInput, Ident, Meta,
+    MetaList, Path, Variant,
+};
 
 fn error(span: &Span, message: impl fmt::Display) -> TokenStream {
     syn::Error::new(*span, message).into_compile_error().into()
@@ -88,14 +91,30 @@ fn variants(v: &Punctuated<Variant, Comma>) -> Result<ParsedVariants, TokenStrea
 }
 
 fn variant(v: &Variant) -> Result<ParsedVariant, TokenStream> {
-    Ok(ParsedVariant(
-        v.ident.clone(),
-        variant_attrs(&v.attrs, &v.ident)?,
-    ))
+    Ok(ParsedVariant(v.ident.clone(), variant_attrs(&v.attrs)?))
 }
 
-fn variant_attrs(a: &Vec<Attribute>, i: &Ident) -> Result<Literal, TokenStream> {
-    //panic!("{:?}", a);
+fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
+    let char_attrib = None;
+    for attrib in attribs {
+        let meta = attrib_meta(attrib.meta);
+        if attrib.style != AttrStyle::Outer {
+            // TODO: continue if not 'char' else error
+        }
+    }
+    panic!("{:?}", attribs);
     //error!(&i.span(), "");
-    Ok('a')
+    //Ok('a')
 }
+
+fn attrib_meta(meta: Meta) {
+    match meta {
+        Meta::List(list) => meta_list(list),
+        Meta::Path(path) => if meta_path(path) == "char" {},
+        Meta::NameValue(name_value) => if meta_path(name_value.path) == "char" {},
+    }
+}
+
+fn meta_list(list: MetaList) {}
+
+fn meta_path(path: Path) {}
