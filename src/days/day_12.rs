@@ -7,8 +7,8 @@ enum Test {
     #[char('a')]
     A,
     #[char('b')]
-    #[char('c')]
     B,
+    #[char('c')]
     C,
 }
 

@@ -22,14 +22,10 @@ const ATTRIBUTE_STR: &str = "char";
 
 #[proc_macro_derive(CharEnum, attributes(char))]
 pub fn char_enum_derive(input: TokenStream) -> TokenStream {
-    // Construct a representation of Rust code as a syntax tree
-    // that we can manipulate.
     let ast = match syn::parse(input) {
         Ok(ast) => ast,
         Err(e) => return e.into_compile_error().into(),
     };
-
-    // Build the trait implementation.
     match impl_char_enum(&ast) {
         Ok(ts) => ts,
         Err(ts) => ts,
@@ -99,27 +95,52 @@ fn variants(v: &Punctuated<Variant, Comma>) -> Result<ParsedVariants, TokenStrea
 }
 
 fn variant(v: &Variant) -> Result<ParsedVariant, TokenStream> {
-    Ok(ParsedVariant(v.ident.clone(), variant_attrs(&v.attrs)?))
+    Ok(ParsedVariant(v.ident.clone(), variant_attrs(&v.attrs, &v)?))
 }
 
-fn variant_attrs(attribs: &Vec<Attribute>) -> Result<Literal, TokenStream> {
-    // TODO: make sure there's exactly 1 'char' attr
-    let char_attrib = None;
+fn variant_attrs(attribs: &Vec<Attribute>, parent: &Variant) -> Result<Literal, TokenStream> {
+    let mut char_attrib_literal = None;
+    let mut literal_count = 0;
     for attrib in attribs {
-        let meta = attrib_meta(attrib.meta)?;
+        let lit = attrib_meta(&attrib.meta)?;
+        let Some(lit) = lit else {
+            continue;
+        };
+        // Ideally we could enforce the type of this literal...
+
         if attrib.style != AttrStyle::Outer {
-            // TODO: continue if not 'char' else error? or just continue regardless??
+            error!(
+                &lit.span(),
+                format!("{} attributes must be 'Outer' type", ATTRIBUTE_STR)
+            );
         }
+
+        char_attrib_literal = Some(lit);
+        literal_count += 1;
     }
 
-    if char_attrib.is_none() {
-        //error!();
+    let wrong_num_attrib_err = || {
+        error!(
+            &parent.ident.span(),
+            format!(
+                "each variant must have exactly 1 #[{}] attribute",
+                ATTRIBUTE_STR
+            )
+        );
+    };
+
+    let Some(char_attrib_literal) = char_attrib_literal else {
+        return wrong_num_attrib_err();
+    };
+
+    if literal_count != 1 {
+        return wrong_num_attrib_err();
     }
 
-    Ok(())
+    Ok(char_attrib_literal)
 }
 
-fn attrib_meta(meta: Meta) -> Result<Option<Literal>, TokenStream> {
+fn attrib_meta(meta: &Meta) -> Result<Option<Literal>, TokenStream> {
     match meta {
         Meta::List(list) => Ok(meta_list(list)?),
         Meta::Path(path) => {
@@ -127,14 +148,14 @@ fn attrib_meta(meta: Meta) -> Result<Option<Literal>, TokenStream> {
             Ok(None)
         }
         Meta::NameValue(name_value) => {
-            meta_non_list(name_value.path)?;
+            meta_non_list(&name_value.path)?;
             Ok(None)
         }
     }
 }
 
-fn meta_list(list: MetaList) -> Result<Option<Literal>, TokenStream> {
-    let (is_char_attrib, last_ident) = meta_path(list.path);
+fn meta_list(list: &MetaList) -> Result<Option<Literal>, TokenStream> {
+    let (is_char_attrib, last_ident) = meta_path(&list.path);
 
     if !is_char_attrib {
         return Ok(None);
@@ -142,11 +163,11 @@ fn meta_list(list: MetaList) -> Result<Option<Literal>, TokenStream> {
 
     let mut token_count = 0;
     let mut literal = None;
-    for token in list.tokens {
+    for token in list.tokens.clone() {
         token_count += 1;
 
         match token {
-            TokenTree::Literal(lit) => literal = Some(lit), // TODO: check it's a char
+            TokenTree::Literal(lit) => literal = Some(lit),
             _ => error!(
                 &last_ident.span(),
                 format!(
@@ -170,7 +191,7 @@ fn meta_list(list: MetaList) -> Result<Option<Literal>, TokenStream> {
     Ok(Some(literal.unwrap()))
 }
 
-fn meta_path(path: Path) -> (bool, Ident) {
+fn meta_path(path: &Path) -> (bool, Ident) {
     let mut last_ident = None;
     for (i, seg) in path.segments.iter().enumerate() {
         if i == path.segments.len() - 1 {
@@ -192,7 +213,7 @@ fn meta_path(path: Path) -> (bool, Ident) {
     }
 }
 
-fn meta_non_list(path: Path) -> Result<(), TokenStream> {
+fn meta_non_list(path: &Path) -> Result<(), TokenStream> {
     static NON_LIST_ERROR: LazyLock<String> = LazyLock::new(|| {
         format!(
             "Attribute '{}' must be 'list' type (eg. \"#[{}('a')]\")",
