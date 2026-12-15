@@ -47,7 +47,7 @@ impl<T> Grid<T> {
         self.at_mut(u.0, u.1)
     }
 
-    pub fn for_each<F>(self, f: &mut F)
+    pub fn for_each<F>(&self, f: &mut F)
     where
         Self: Sized,
         F: FnMut(usize, usize, &T),
@@ -57,7 +57,19 @@ impl<T> Grid<T> {
             .for_each(|(y, row)| row.iter().enumerate().for_each(|(x, tile)| f(x, y, tile)));
     }
 
-    pub fn map<B, F>(self, f: &mut F) -> Vec<Vec<B>>
+    pub fn for_each_mut<F>(&mut self, f: &mut F)
+    where
+        Self: Sized,
+        F: FnMut(usize, usize, &mut T),
+    {
+        self.iter_mut().enumerate().for_each(|(y, row)| {
+            row.iter_mut()
+                .enumerate()
+                .for_each(|(x, tile)| f(x, y, tile))
+        });
+    }
+
+    pub fn map<B, F>(&self, f: &mut F) -> Vec<Vec<B>>
     where
         Self: Sized,
         F: FnMut(usize, usize, &T) -> B,
@@ -155,6 +167,10 @@ where
 {
     pub fn set_impossibles(&mut self, impossibles: Vec<T>) {
         self.impossibles = Some(impossibles);
+    }
+
+    pub fn reset(&mut self) {
+        self.for_each_mut(&mut |_, _, item| item.dist = None);
     }
 }
 
