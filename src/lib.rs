@@ -105,15 +105,13 @@ where
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-struct DijkstrableItem<T, I>
+pub struct DijkstrableItem<T, I>
 where
     I: Ord + Copy + ops::Add<Output = I>,
 {
-    item: T,
-    dist: Option<I>,
+    pub item: T,
+    pub dist: Option<I>,
 }
-
-impl<T, I> DijkstrableItem<T, I> {}
 
 impl<T, I> fmt::Display for DijkstrableItem<T, I>
 where
@@ -139,12 +137,30 @@ where
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
-pub struct DijkstrableGrid<T, I>(pub Grid<DijkstrableItem<T, I>>)
+pub struct DijkstrableGrid<T, I>
 where
-    I: Ord + Copy + ops::Add<Output = I> + num_traits::One;
+    T: PartialEq,
+    I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
+{
+    #[deref]
+    #[deref_mut]
+    pub grid: Grid<DijkstrableItem<T, I>>,
+    pub impossibles: Option<Vec<T>>,
+}
+
+impl<T, I> DijkstrableGrid<T, I>
+where
+    T: PartialEq,
+    I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
+{
+    pub fn set_impossibles(&mut self, impossibles: Vec<T>) {
+        self.impossibles = Some(impossibles);
+    }
+}
 
 impl<T, I> Dijkstrable for DijkstrableGrid<T, I>
 where
+    T: PartialEq,
     I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
 {
     type Point = (usize, usize);
@@ -161,7 +177,10 @@ where
     }
 
     fn is_impossible(&self, p: Self::Point) -> bool {
-        self.at_usizes(p).item == Tile::Crystal
+        self.impossibles
+            .as_ref()
+            .expect("set_impossibles() must be called before is_impossible()")
+            .contains(&self.at_usizes(p).item)
     }
 
     fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
@@ -175,7 +194,7 @@ where
 
 impl<T, I> fmt::Display for DijkstrableGrid<T, I>
 where
-    T: fmt::Display,
+    T: PartialEq + fmt::Display,
     I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -193,14 +212,17 @@ where
 
 impl<T, I> From<&Vec<&str>> for DijkstrableGrid<T, I>
 where
-    T: From<char>,
+    T: PartialEq + From<char>,
     I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
 {
     fn from(v: &Vec<&str>) -> Self {
-        Self(Grid(
-            v.iter()
-                .map(|row| row.chars().map(DijkstrableItem::from).collect())
-                .collect(),
-        ))
+        Self {
+            grid: Grid(
+                v.iter()
+                    .map(|row| row.chars().map(DijkstrableItem::from).collect())
+                    .collect(),
+            ),
+            impossibles: None,
+        }
     }
 }
