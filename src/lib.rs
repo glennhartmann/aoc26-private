@@ -12,11 +12,7 @@ pub struct Grid<T>(pub Vec<Vec<T>>);
 #[allow(dead_code)]
 impl<T> Grid<T> {
     pub fn width(&self) -> usize {
-        if self.is_empty() {
-            0
-        } else {
-            self[0].len()
-        }
+        if self.is_empty() { 0 } else { self[0].len() }
     }
 
     pub fn height(&self) -> usize {
