@@ -1,19 +1,13 @@
-use aoc26::Grid;
+use aoc26::{DijkstrableGrid, DijkstrableItem};
 
 use char_enum_derive::CharEnum;
 
 use std::{
     fmt,
     io::{BufWriter, Write},
-    iter,
 };
 
-use aoclib_rs::{
-    dijkstra::{Dijkstrable, PqElement},
-    dir::{Dir4, Direction},
-    point::Point2d,
-    prep_io, printwriteln,
-};
+use aoclib_rs::{dijkstra::Dijkstrable, point::Point2d, prep_io, printwriteln};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, CharEnum)]
 enum Tile {
@@ -31,7 +25,7 @@ enum Tile {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
-struct Region(Grid<(Tile, Option<i64>)>);
+struct Region(DijkstrableGrid<Tile, i64>);
 
 impl Region {
     fn get_dist_sum(&mut self) -> i64 {
@@ -51,13 +45,13 @@ impl Region {
 
     fn get_robot_positions_in_row(
         y: usize,
-        row: &[(Tile, Option<i64>)],
+        row: &[DijkstrableItem<Tile, i64>],
         v: &mut Vec<Point2d<usize>>,
     ) {
         let mut prev_pos = 0;
         let mut it = row.iter();
         loop {
-            let pos = it.position(|(tile, _)| *tile == Tile::Robot);
+            let pos = it.position(|tile| tile.item == Tile::Robot);
             let Some(pos) = pos else {
                 break;
             };
@@ -68,16 +62,17 @@ impl Region {
 
     fn get_dist_for_robot(&mut self, r: &Point2d<usize>) -> i64 {
         self.reset();
-        self.dijkstra((r.x(), r.y()), 0, (self.width(), self.height()));
+        let bounds = (self.width(), self.height());
+        self.dijkstra((r.x(), r.y()), 0, bounds);
         for row in self.iter() {
             let mut it = row.iter();
             loop {
-                let shelter = it.find(|(tile, _)| *tile == Tile::Shelter);
+                let shelter = it.find(|tile| tile.item == Tile::Shelter);
                 let Some(shelter) = shelter else {
                     break;
                 };
 
-                if let Some(dist) = shelter.1 {
+                if let Some(dist) = shelter.dist {
                     return dist;
                 }
             }
@@ -85,59 +80,11 @@ impl Region {
 
         panic!("couldn't find reachable shelter");
     }
-
-    fn reset(&mut self) {
-        self.iter_mut()
-            .for_each(|row| row.iter_mut().for_each(|(_, dist)| *dist = None));
-    }
 }
 
-impl From<&[&str]> for Region {
-    fn from(v: &[&str]) -> Self {
-        Self(Grid(
-            v.iter()
-                .map(|row| row.chars().map(|c| (Tile::from(c), None)).collect())
-                .collect(),
-        ))
-    }
-}
-
-impl fmt::Display for Region {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for row in self.iter() {
-            for (tile, _) in row {
-                write!(f, "{}", tile)?;
-            }
-            writeln!(f)?;
-        }
-        Ok(())
-    }
-}
-
-impl Dijkstrable for Region {
-    type Point = (usize, usize);
-    type Bounds = (usize, usize);
-    type Dist = i64;
-    type PQE = PqElement<(usize, usize), i64>;
-
-    fn neighbours(
-        &self,
-        p: Self::Point,
-        b: Self::Bounds,
-    ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
-        iter::zip(Dir4::iter_valid_usizes_deltas(p, b), iter::repeat(1))
-    }
-
-    fn is_impossible(&self, p: Self::Point) -> bool {
-        self.at_usizes(p).0 == Tile::Crystal
-    }
-
-    fn dist(&self, p: Self::Point) -> Option<Self::Dist> {
-        self.at_usizes(p).1
-    }
-
-    fn set_dist(&mut self, p: Self::Point, dist: Option<Self::Dist>) {
-        self.at_usizes_mut(p).1 = dist;
+impl From<&Vec<&str>> for Region {
+    fn from(v: &Vec<&str>) -> Self {
+        Self(DijkstrableGrid::from(v))
     }
 }
 
@@ -159,10 +106,10 @@ impl From<&Vec<&str>> for Regions {
         loop {
             let pos = it.position(|row| row.is_empty());
             let Some(pos) = pos else {
-                r.push(Region::from(&v[prev_pos..]));
+                r.push(Region::from(&v[prev_pos..].to_vec()));
                 break;
             };
-            r.push(Region::from(&v[prev_pos..(prev_pos + pos)]));
+            r.push(Region::from(&v[prev_pos..(prev_pos + pos)].to_vec()));
             prev_pos = prev_pos + pos + 1;
         }
 
@@ -173,7 +120,7 @@ impl From<&Vec<&str>> for Regions {
 impl fmt::Display for Regions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (r, region) in self.iter().enumerate() {
-            write!(f, "{}", region)?;
+            write!(f, "{}", **region)?;
             if r < self.len() - 1 {
                 writeln!(f)?;
             }
