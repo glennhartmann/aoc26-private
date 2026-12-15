@@ -106,10 +106,14 @@ impl From<&Vec<&str>> for Regions {
         loop {
             let pos = it.position(|row| row.is_empty());
             let Some(pos) = pos else {
-                r.push(Region::from(&v[prev_pos..].to_vec()));
+                let mut region = Region::from(&v[prev_pos..].to_vec());
+                region.set_impossibles(vec![Tile::Crystal]);
+                r.push(region);
                 break;
             };
-            r.push(Region::from(&v[prev_pos..(prev_pos + pos)].to_vec()));
+            let mut region = Region::from(&v[prev_pos..(prev_pos + pos)].to_vec());
+            region.set_impossibles(vec![Tile::Crystal]);
+            r.push(region);
             prev_pos = prev_pos + pos + 1;
         }
 
