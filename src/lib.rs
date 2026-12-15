@@ -113,6 +113,8 @@ where
     dist: Option<I>,
 }
 
+impl<T, I> DijkstrableItem<T, I> {}
+
 impl<T, I> fmt::Display for DijkstrableItem<T, I>
 where
     T: fmt::Display,
@@ -139,11 +141,11 @@ where
 #[derive(Clone, Debug, Eq, PartialEq, derive_more::Deref, derive_more::DerefMut)]
 pub struct DijkstrableGrid<T, I>(pub Grid<DijkstrableItem<T, I>>)
 where
-    I: Ord + Copy + ops::Add<Output = I>;
+    I: Ord + Copy + ops::Add<Output = I> + num_traits::One;
 
 impl<T, I> Dijkstrable for DijkstrableGrid<T, I>
 where
-    I: Ord + Copy + ops::Add<Output = I>,
+    I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
 {
     type Point = (usize, usize);
     type Bounds = (usize, usize);
@@ -155,7 +157,7 @@ where
         p: Self::Point,
         b: Self::Bounds,
     ) -> impl Iterator<Item = (Self::Point, Self::Dist)> {
-        iter::zip(Dir4::iter_valid_usizes_deltas(p, b), iter::repeat(1))
+        iter::zip(Dir4::iter_valid_usizes_deltas(p, b), iter::repeat(I::one()))
     }
 
     fn is_impossible(&self, p: Self::Point) -> bool {
@@ -174,7 +176,7 @@ where
 impl<T, I> fmt::Display for DijkstrableGrid<T, I>
 where
     T: fmt::Display,
-    I: Ord + Copy + ops::Add<Output = I>,
+    I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (i, row) in self.iter().enumerate() {
@@ -192,7 +194,7 @@ where
 impl<T, I> From<&Vec<&str>> for DijkstrableGrid<T, I>
 where
     T: From<char>,
-    I: Ord + Copy + ops::Add<Output = I>,
+    I: Ord + Copy + ops::Add<Output = I> + num_traits::One,
 {
     fn from(v: &Vec<&str>) -> Self {
         Self(Grid(

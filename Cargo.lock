@@ -75,6 +75,7 @@ dependencies = [
  "char_enum_derive",
  "clap",
  "derive_more",
+ "num-traits",
  "regex",
  "substring",
 ]
